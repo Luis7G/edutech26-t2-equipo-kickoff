@@ -7,7 +7,7 @@ import { calcularPuntaje } from '../src/features/cuestionario/puntaje'
 import { ANIO_ACTUAL, prng, SEMILLA } from './historial'
 
 const db = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } })
-const CASOS = ['EST-088', 'EST-180', 'EST-089', 'EST-041', 'EST-150']
+const CASOS = ['EST-088', 'EST-180', 'EST-089', 'EST-041', 'EST-150', 'EST-003', 'EST-021', 'EST-035', 'EST-060', 'EST-064', 'EST-110', 'EST-125', 'EST-140', 'EST-170', 'EST-190', 'EST-205', 'EST-220', 'EST-234', 'EST-216', 'EST-200']
 const azar = prng(SEMILLA + 7)
 
 for (const codigo of CASOS) {
