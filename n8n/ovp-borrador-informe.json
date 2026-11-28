@@ -1,0 +1,673 @@
+{
+  "name": "ovp-borrador-informe",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ovp-borrador-informe",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook evaluación guardada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "ovp-borrador-informe",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZAR",
+          "name": "Secreto webhook OVP (x-ovp-secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "url",
+              "name": "supabase_url",
+              "value": "https://TU-PROYECTO.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "modelo",
+              "name": "modelo",
+              "value": "gpt-4o-mini",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepara el perfil que devuelve la función de Supabase public.perfil_para_informe\n// (ver supabase/migrations/20261128090000_n8n_integracion.sql y 20261128100000_integridad_evaluaciones.sql).\n// La base ya calcula promedios (2 decimales, año lectivo de la evaluación), asistencia y los ids de evidencia;\n// este archivo NO los recalcula: solo comprueba la forma y deja lo que se envía a la IA.\n// Fuente única: se incrusta en el nodo Code \"Preparar perfil y prompt\" (ver scripts/build-workflow.mjs).\n\n// Prefijos de evidencia que genera la base: RIASEC-ACTUAL, ASISTENCIA, RIASEC-<año>, NOTA-<materia>, OBS-<id>.\nconst PATRON_EVIDENCIA = /^(RIASEC-ACTUAL|ASISTENCIA|RIASEC-.+|NOTA-.+|OBS-.+)$/;\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// Valida el cuerpo del webhook que envía el trigger avisar_n8n: { evaluacion_id, estudiante_codigo }.\nfunction normalizarEntrada(body) {\n  const b = body && typeof body === 'object' ? body : {};\n  const evaluacion_id = typeof b.evaluacion_id === 'string' ? b.evaluacion_id.trim() : '';\n  const estudiante_codigo = typeof b.estudiante_codigo === 'string' ? b.estudiante_codigo.trim() : '';\n  const errores = [];\n  if (!UUID.test(evaluacion_id)) errores.push('evaluacion_id debe ser un uuid');\n  if (!/^EST-\\d{3}$/.test(estudiante_codigo)) errores.push('estudiante_codigo debe tener el formato EST-###');\n  return { valido: errores.length === 0, errores, evaluacion_id, estudiante_codigo };\n}\n\n// La respuesta de PostgREST para una función que devuelve jsonb es el objeto (o null si no existe la evaluación).\n// Devuelve { encontrado: false } si no hay perfil, o { encontrado: true, perfil, evidencias_validas }.\nfunction prepararPerfil(respuesta, entrada) {\n  let raw = Array.isArray(respuesta) ? respuesta[0] : respuesta;\n  if (raw && typeof raw === 'object' && raw.perfil_para_informe && !raw.evidencias_validas) raw = raw.perfil_para_informe;\n  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.evidencias_validas)) return { encontrado: false };\n  if (!raw.estudiante || !/^EST-\\d{3}$/.test(raw.estudiante.codigo || '')) {\n    throw new Error('El perfil no trae un estudiante con código EST-###');\n  }\n  if (entrada && entrada.estudiante_codigo && raw.estudiante.codigo !== entrada.estudiante_codigo) {\n    throw new Error('El estudiante del perfil no coincide con el del webhook');\n  }\n  const evidencias_validas = [...new Set(raw.evidencias_validas.filter(id => typeof id === 'string' && PATRON_EVIDENCIA.test(id)))];\n\n  // A la IA solo van códigos, puntajes, promedios, asistencia y observaciones (nunca nombres).\n  const perfil = {\n    estudiante: {\n      codigo: raw.estudiante.codigo,\n      curso: raw.estudiante.curso || null,\n      necesidad_educativa: raw.estudiante.necesidad_educativa || 'ninguna',\n    },\n    evaluacion_actual: raw.evaluacion_actual || null,\n    historial_riasec: raw.historial_riasec || [],\n    promedios: raw.promedios || [],\n    asistencia_pct: raw.asistencia_pct === undefined ? null : raw.asistencia_pct,\n    observaciones: (raw.observaciones || []).map(o => ({\n      id: o.id,\n      docente_codigo: o.docente_codigo,\n      materia_principal: o.materia_principal,\n      fecha: o.fecha,\n      texto: String(o.texto || '').slice(0, 500),\n    })),\n    evidencias_validas,\n  };\n  return { encontrado: true, perfil, evidencias_validas };\n}\n\n// --- Nodo: valida { evaluacion_id, estudiante_codigo } que envía el trigger avisar_n8n ---\nconst body = $('Webhook evaluación guardada').first().json.body || {};\nreturn [{ json: normalizarEntrada(body) }];"
+      },
+      "name": "Normalizar entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "¿Entrada válida?",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Entrada válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, errores: $('Normalizar entrada').first().json.errores } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "name": "Responder 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuración').first().json.supabase_url }}/rest/v1/rpc/perfil_para_informe",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_evaluacion_id: $('Normalizar entrada').first().json.evaluacion_id }) }}"
+      },
+      "name": "Leer perfil (perfil_para_informe)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "REEMPLAZAR",
+          "name": "Supabase OVP (service role)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepara el perfil que devuelve la función de Supabase public.perfil_para_informe\n// (ver supabase/migrations/20261128090000_n8n_integracion.sql y 20261128100000_integridad_evaluaciones.sql).\n// La base ya calcula promedios (2 decimales, año lectivo de la evaluación), asistencia y los ids de evidencia;\n// este archivo NO los recalcula: solo comprueba la forma y deja lo que se envía a la IA.\n// Fuente única: se incrusta en el nodo Code \"Preparar perfil y prompt\" (ver scripts/build-workflow.mjs).\n\n// Prefijos de evidencia que genera la base: RIASEC-ACTUAL, ASISTENCIA, RIASEC-<año>, NOTA-<materia>, OBS-<id>.\nconst PATRON_EVIDENCIA = /^(RIASEC-ACTUAL|ASISTENCIA|RIASEC-.+|NOTA-.+|OBS-.+)$/;\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// Valida el cuerpo del webhook que envía el trigger avisar_n8n: { evaluacion_id, estudiante_codigo }.\nfunction normalizarEntrada(body) {\n  const b = body && typeof body === 'object' ? body : {};\n  const evaluacion_id = typeof b.evaluacion_id === 'string' ? b.evaluacion_id.trim() : '';\n  const estudiante_codigo = typeof b.estudiante_codigo === 'string' ? b.estudiante_codigo.trim() : '';\n  const errores = [];\n  if (!UUID.test(evaluacion_id)) errores.push('evaluacion_id debe ser un uuid');\n  if (!/^EST-\\d{3}$/.test(estudiante_codigo)) errores.push('estudiante_codigo debe tener el formato EST-###');\n  return { valido: errores.length === 0, errores, evaluacion_id, estudiante_codigo };\n}\n\n// La respuesta de PostgREST para una función que devuelve jsonb es el objeto (o null si no existe la evaluación).\n// Devuelve { encontrado: false } si no hay perfil, o { encontrado: true, perfil, evidencias_validas }.\nfunction prepararPerfil(respuesta, entrada) {\n  let raw = Array.isArray(respuesta) ? respuesta[0] : respuesta;\n  if (raw && typeof raw === 'object' && raw.perfil_para_informe && !raw.evidencias_validas) raw = raw.perfil_para_informe;\n  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.evidencias_validas)) return { encontrado: false };\n  if (!raw.estudiante || !/^EST-\\d{3}$/.test(raw.estudiante.codigo || '')) {\n    throw new Error('El perfil no trae un estudiante con código EST-###');\n  }\n  if (entrada && entrada.estudiante_codigo && raw.estudiante.codigo !== entrada.estudiante_codigo) {\n    throw new Error('El estudiante del perfil no coincide con el del webhook');\n  }\n  const evidencias_validas = [...new Set(raw.evidencias_validas.filter(id => typeof id === 'string' && PATRON_EVIDENCIA.test(id)))];\n\n  // A la IA solo van códigos, puntajes, promedios, asistencia y observaciones (nunca nombres).\n  const perfil = {\n    estudiante: {\n      codigo: raw.estudiante.codigo,\n      curso: raw.estudiante.curso || null,\n      necesidad_educativa: raw.estudiante.necesidad_educativa || 'ninguna',\n    },\n    evaluacion_actual: raw.evaluacion_actual || null,\n    historial_riasec: raw.historial_riasec || [],\n    promedios: raw.promedios || [],\n    asistencia_pct: raw.asistencia_pct === undefined ? null : raw.asistencia_pct,\n    observaciones: (raw.observaciones || []).map(o => ({\n      id: o.id,\n      docente_codigo: o.docente_codigo,\n      materia_principal: o.materia_principal,\n      fecha: o.fecha,\n      texto: String(o.texto || '').slice(0, 500),\n    })),\n    evidencias_validas,\n  };\n  return { encontrado: true, perfil, evidencias_validas };\n}\n\n// Arma el prompt del borrador. Fuente única para el nodo Code \"Preparar perfil y prompt\".\n// La forma pedida a la IA es exactamente la de src/types/informe.ts (ContenidoInforme).\n\nconst FORMA_JSON = '{\"resumen\":\"...\",\"fortalezas\":[{\"texto\":\"...\",\"evidencias\":[\"RIASEC-ACTUAL\"]}],\"areas_para_explorar\":[{\"area\":\"...\",\"por_que\":\"...\",\"evidencias\":[\"NOTA-Matemática\"]}],\"foda\":{\"fortalezas\":[\"...\"],\"oportunidades\":[\"...\"],\"debilidades\":[\"...\"],\"amenazas\":[\"...\"]},\"preguntas_sesion\":[\"...\"],\"senales\":[{\"texto\":\"...\",\"prioridad\":\"alta\",\"evidencias\":[\"OBS-1\"]}],\"ajustes_sesion\":\"...\"}';\n\nfunction construirPrompt(perfil, erroresPrevios) {\n  const reglas = [\n    'Eres un asistente que ayuda al Departamento de Consejería Estudiantil (DECE) de un colegio de Ecuador a preparar un BORRADOR de informe de Orientación Vocacional y Profesional (OVP), según el Manual de OVP del Ministerio de Educación.',\n    'El DECE revisará, corregirá y aprobará el informe. Tú no decides nada.',\n    'Límites obligatorios: no diagnostiques, no menciones trastornos ni enfermedades, no infieras condiciones nuevas, no recomiendes una carrera única ni digas qué debe estudiar. Los resultados RIASEC son áreas para explorar, no etiquetas ni destinos.',\n    'La necesidad educativa registrada solo sirve para sugerir cómo adaptar la sesión individual: menciónala únicamente en \"ajustes_sesion\".',\n    'Cada fortaleza, área para explorar y señal debe citar en \"evidencias\" al menos un id de la lista evidencias_validas del perfil (por ejemplo \"RIASEC-ACTUAL\", \"ASISTENCIA\", \"NOTA-Matemática\", \"OBS-12\"). Usa los ids exactamente como aparecen. No inventes evidencias ni datos.',\n    '\"senales\" son temas para conversar con prioridad (por ejemplo desmotivación, aislamiento, riesgo de abandono, muchas faltas): \"prioridad\" es \"alta\" o \"media\". Si no hay motivos en los datos, deja \"senales\" como lista vacía.',\n    'Escribe en español claro, en segunda o tercera persona respetuosa, con frases cortas.',\n    'Responde SOLO con un objeto JSON válido, sin texto adicional, con esta forma exacta (todos los campos son obligatorios):',\n    FORMA_JSON,\n  ];\n  let prompt = reglas.join('\\n') +\n    '\\n\\nPERFIL (anonimizado, datos sintéticos):\\n' + JSON.stringify(perfil, null, 2);\n  if (erroresPrevios && erroresPrevios.length) {\n    prompt += '\\n\\nTu respuesta anterior fue rechazada por estos motivos. Corrígelos y responde solo el JSON:\\n- ' + erroresPrevios.join('\\n- ');\n  }\n  return prompt;\n}\n\n// --- Nodo: deja el perfil sin nombres y arma el prompt con los ids de evidencias_validas ---\nconst entrada = $('Normalizar entrada').first().json;\nconst filas = $('Leer perfil (perfil_para_informe)').all().map(i => i.json).filter(r => r && Object.keys(r).length > 0);\nconst r = prepararPerfil(filas[0], entrada);\nif (!r.encontrado) return [{ json: { encontrado: false, evaluacion_id: entrada.evaluacion_id } }];\nreturn [{ json: {\n  encontrado: true,\n  evaluacion_id: entrada.evaluacion_id,\n  estudiante_codigo: entrada.estudiante_codigo,\n  perfil: r.perfil,\n  evidencias_validas: r.evidencias_validas,\n  prompt: construirPrompt(r.perfil),\n} }];"
+      },
+      "name": "Preparar perfil y prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "¿Perfil encontrado?",
+              "leftValue": "={{ $json.encontrado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Perfil encontrado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, mensaje: 'No existe la evaluación o no tiene perfil.' } }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "name": "Responder 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}"
+      },
+      "name": "Borrador IA",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1920,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "={{ $('Configuración').first().json.modelo }}",
+        "options": {
+          "temperature": 0.3,
+          "responseFormat": "json_object"
+        }
+      },
+      "name": "Modelo de chat",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REEMPLAZAR",
+          "name": "Proveedor IA (OpenAI compatible)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la respuesta de la IA para el borrador de informe OVP (spec F4, ADR 0003).\n// La forma es la de src/types/informe.ts (ContenidoInforme); aquí es más estricta que el esquema zod del\n// frontend (que rellena valores por defecto) porque un borrador incompleto debe reintentarse.\n// Fuente única: se incrusta en los nodos Code \"Validar intento 1/2\" del workflow.\n\n// Lenguaje clínico o de carrera única (ADR 0003). Se compara sin tildes ni mayúsculas.\nconst TERMINOS_PROHIBIDOS = [\n  'diagnóstico', 'trastorno', 'patología', 'enfermedad', 'medicación', 'síndrome',\n  'debe estudiar', 'tu carrera es', 'su carrera es', 'única carrera',\n];\n\nconst PRIORIDADES = ['alta', 'media'];\n\nfunction sinTildes(s) {\n  return String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\n}\n\nfunction extraerJson(texto) {\n  if (texto && typeof texto === 'object') return texto;\n  if (typeof texto !== 'string') throw new Error('Respuesta vacía');\n  let t = texto.trim();\n  const bloque = t.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  if (bloque) t = bloque[1].trim();\n  const ini = t.indexOf('{');\n  const fin = t.lastIndexOf('}');\n  if (ini === -1 || fin === -1) throw new Error('No se encontró un objeto JSON');\n  return JSON.parse(t.slice(ini, fin + 1));\n}\n\nconst esTexto = v => typeof v === 'string' && v.trim().length > 0;\nconst esListaDeTextos = (v, min = 1) => Array.isArray(v) && v.length >= min && v.every(esTexto);\n// Todos los textos (valores string) de un objeto anidado.\nconst textos = v => typeof v === 'string' ? [v] : (v && typeof v === 'object' ? Object.values(v).flatMap(textos) : []);\nconst limpiarLista = l => l.map(x => x.trim());\n\n// Devuelve { valido, errores, informe }. `informe` es el contenido limpio, con exactamente los campos de ContenidoInforme.\n// `evidenciasValidas` es la lista evidencias_validas que devolvió perfil_para_informe.\n// `opciones.necesidadEducativa` (opcional): su nombre solo puede aparecer en ajustes_sesion.\nfunction validarInforme(respuesta, evidenciasValidas, opciones) {\n  const errores = [];\n  let r;\n  try {\n    r = extraerJson(respuesta);\n  } catch (e) {\n    return { valido: false, errores: [`JSON inválido: ${e.message}`], informe: null };\n  }\n  if (!r || typeof r !== 'object' || Array.isArray(r)) {\n    return { valido: false, errores: ['La respuesta debe ser un objeto JSON'], informe: null };\n  }\n  const idsValidos = new Set(evidenciasValidas || []);\n\n  const evidencias = (ruta, lista, obligatoria) => {\n    if (!Array.isArray(lista) || !lista.every(esTexto)) {\n      errores.push(`${ruta}.evidencias debe ser una lista de ids de texto`);\n      return [];\n    }\n    if (obligatoria && lista.length === 0) errores.push(`${ruta} debe citar al menos una evidencia de evidencias_validas`);\n    const inexistentes = lista.filter(id => !idsValidos.has(id));\n    if (inexistentes.length) errores.push(`${ruta} cita evidencias inexistentes: ${inexistentes.join(', ')}`);\n    return limpiarLista(lista);\n  };\n  const objetos = (nombre, lista, min) => {\n    if (!Array.isArray(lista) || lista.length < min || !lista.every(x => x && typeof x === 'object' && !Array.isArray(x))) {\n      errores.push(`${nombre} debe ser una lista de objetos${min ? ' no vacía' : ' (puede estar vacía)'}`);\n      return [];\n    }\n    return lista;\n  };\n\n  const informe = {};\n  if (esTexto(r.resumen)) informe.resumen = r.resumen.trim();\n  else errores.push('resumen debe ser un texto no vacío');\n\n  informe.fortalezas = objetos('fortalezas', r.fortalezas, 1).map((f, i) => {\n    if (!esTexto(f.texto)) errores.push(`fortalezas[${i}].texto es obligatorio`);\n    return { texto: esTexto(f.texto) ? f.texto.trim() : '', evidencias: evidencias(`fortalezas[${i}]`, f.evidencias, true) };\n  });\n\n  informe.areas_para_explorar = objetos('areas_para_explorar', r.areas_para_explorar, 1).map((a, i) => {\n    if (!esTexto(a.area)) errores.push(`areas_para_explorar[${i}].area es obligatorio`);\n    if (!esTexto(a.por_que)) errores.push(`areas_para_explorar[${i}].por_que es obligatorio`);\n    return {\n      area: esTexto(a.area) ? a.area.trim() : '',\n      por_que: esTexto(a.por_que) ? a.por_que.trim() : '',\n      evidencias: evidencias(`areas_para_explorar[${i}]`, a.evidencias, true),\n    };\n  });\n\n  const foda = r.foda;\n  informe.foda = { fortalezas: [], oportunidades: [], debilidades: [], amenazas: [] };\n  if (!foda || typeof foda !== 'object' || Array.isArray(foda)) {\n    errores.push('foda es obligatorio');\n  } else {\n    for (const k of Object.keys(informe.foda)) {\n      if (esListaDeTextos(foda[k])) informe.foda[k] = limpiarLista(foda[k]);\n      else errores.push(`foda.${k} debe ser una lista de textos no vacía`);\n    }\n  }\n\n  if (esListaDeTextos(r.preguntas_sesion)) informe.preguntas_sesion = limpiarLista(r.preguntas_sesion);\n  else { informe.preguntas_sesion = []; errores.push('preguntas_sesion debe ser una lista de textos no vacía'); }\n\n  informe.senales = objetos('senales', r.senales, 0).map((s, i) => {\n    if (!esTexto(s.texto)) errores.push(`senales[${i}].texto es obligatorio`);\n    if (!PRIORIDADES.includes(s.prioridad)) errores.push(`senales[${i}].prioridad debe ser \"alta\" o \"media\"`);\n    return {\n      texto: esTexto(s.texto) ? s.texto.trim() : '',\n      prioridad: PRIORIDADES.includes(s.prioridad) ? s.prioridad : 'media',\n      evidencias: evidencias(`senales[${i}]`, s.evidencias, true),\n    };\n  });\n\n  if (typeof r.ajustes_sesion === 'string') informe.ajustes_sesion = r.ajustes_sesion.trim();\n  else { informe.ajustes_sesion = ''; errores.push('ajustes_sesion debe ser un texto (puede estar vacío)'); }\n\n  // Lenguaje clínico o de carrera única en cualquier parte del borrador.\n  const texto = sinTildes(JSON.stringify(informe));\n  const prohibidos = TERMINOS_PROHIBIDOS.filter(t => texto.includes(sinTildes(t)));\n  if (prohibidos.length) errores.push(`Contiene términos fuera de los límites (diagnóstico o carrera única): ${prohibidos.join(', ')}`);\n\n  // La necesidad educativa registrada solo puede usarse para ajustar la sesión (ADR 0003).\n  const nec = opciones && opciones.necesidadEducativa;\n  if (nec && sinTildes(nec) !== 'ninguna') {\n    const resto = { ...informe, ajustes_sesion: '' };\n    const patron = new RegExp('(^|[^a-z0-9])' + sinTildes(nec).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '([^a-z0-9]|$)');\n    if (textos(resto).some(t => patron.test(sinTildes(t)))) {\n      errores.push('La necesidad educativa registrada solo puede mencionarse en ajustes_sesion, no en el resto del informe');\n    }\n  }\n\n  return { valido: errores.length === 0, errores, informe };\n}\n\n// Arma el prompt del borrador. Fuente única para el nodo Code \"Preparar perfil y prompt\".\n// La forma pedida a la IA es exactamente la de src/types/informe.ts (ContenidoInforme).\n\nconst FORMA_JSON = '{\"resumen\":\"...\",\"fortalezas\":[{\"texto\":\"...\",\"evidencias\":[\"RIASEC-ACTUAL\"]}],\"areas_para_explorar\":[{\"area\":\"...\",\"por_que\":\"...\",\"evidencias\":[\"NOTA-Matemática\"]}],\"foda\":{\"fortalezas\":[\"...\"],\"oportunidades\":[\"...\"],\"debilidades\":[\"...\"],\"amenazas\":[\"...\"]},\"preguntas_sesion\":[\"...\"],\"senales\":[{\"texto\":\"...\",\"prioridad\":\"alta\",\"evidencias\":[\"OBS-1\"]}],\"ajustes_sesion\":\"...\"}';\n\nfunction construirPrompt(perfil, erroresPrevios) {\n  const reglas = [\n    'Eres un asistente que ayuda al Departamento de Consejería Estudiantil (DECE) de un colegio de Ecuador a preparar un BORRADOR de informe de Orientación Vocacional y Profesional (OVP), según el Manual de OVP del Ministerio de Educación.',\n    'El DECE revisará, corregirá y aprobará el informe. Tú no decides nada.',\n    'Límites obligatorios: no diagnostiques, no menciones trastornos ni enfermedades, no infieras condiciones nuevas, no recomiendes una carrera única ni digas qué debe estudiar. Los resultados RIASEC son áreas para explorar, no etiquetas ni destinos.',\n    'La necesidad educativa registrada solo sirve para sugerir cómo adaptar la sesión individual: menciónala únicamente en \"ajustes_sesion\".',\n    'Cada fortaleza, área para explorar y señal debe citar en \"evidencias\" al menos un id de la lista evidencias_validas del perfil (por ejemplo \"RIASEC-ACTUAL\", \"ASISTENCIA\", \"NOTA-Matemática\", \"OBS-12\"). Usa los ids exactamente como aparecen. No inventes evidencias ni datos.',\n    '\"senales\" son temas para conversar con prioridad (por ejemplo desmotivación, aislamiento, riesgo de abandono, muchas faltas): \"prioridad\" es \"alta\" o \"media\". Si no hay motivos en los datos, deja \"senales\" como lista vacía.',\n    'Escribe en español claro, en segunda o tercera persona respetuosa, con frases cortas.',\n    'Responde SOLO con un objeto JSON válido, sin texto adicional, con esta forma exacta (todos los campos son obligatorios):',\n    FORMA_JSON,\n  ];\n  let prompt = reglas.join('\\n') +\n    '\\n\\nPERFIL (anonimizado, datos sintéticos):\\n' + JSON.stringify(perfil, null, 2);\n  if (erroresPrevios && erroresPrevios.length) {\n    prompt += '\\n\\nTu respuesta anterior fue rechazada por estos motivos. Corrígelos y responde solo el JSON:\\n- ' + erroresPrevios.join('\\n- ');\n  }\n  return prompt;\n}\n\n// --- Nodo: valida el intento 1 contra src/types/informe.ts y evidencias_validas ---\nconst ctx = $('Preparar perfil y prompt').first().json;\nconst respuesta = $input.first().json.text;\nconst r = validarInforme(respuesta, ctx.evidencias_validas, { necesidadEducativa: ctx.perfil.estudiante.necesidad_educativa });\nreturn [{ json: {\n  evaluacion_id: ctx.evaluacion_id, estudiante_codigo: ctx.estudiante_codigo,\n  perfil: ctx.perfil, evidencias_validas: ctx.evidencias_validas,\n  valido: r.valido, errores: r.errores, informe: r.informe, intentos: 1,\n  prompt_reintento: construirPrompt(ctx.perfil, r.errores.length ? r.errores : ['No hubo respuesta del modelo']),\n} }];"
+      },
+      "name": "Validar intento 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "¿Válido?",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt_reintento }}"
+      },
+      "name": "Borrador IA (reintento)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        2640,
+        520
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "={{ $('Configuración').first().json.modelo }}",
+        "options": {
+          "temperature": 0.3,
+          "responseFormat": "json_object"
+        }
+      },
+      "name": "Modelo de chat (reintento)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        740
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REEMPLAZAR",
+          "name": "Proveedor IA (OpenAI compatible)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la respuesta de la IA para el borrador de informe OVP (spec F4, ADR 0003).\n// La forma es la de src/types/informe.ts (ContenidoInforme); aquí es más estricta que el esquema zod del\n// frontend (que rellena valores por defecto) porque un borrador incompleto debe reintentarse.\n// Fuente única: se incrusta en los nodos Code \"Validar intento 1/2\" del workflow.\n\n// Lenguaje clínico o de carrera única (ADR 0003). Se compara sin tildes ni mayúsculas.\nconst TERMINOS_PROHIBIDOS = [\n  'diagnóstico', 'trastorno', 'patología', 'enfermedad', 'medicación', 'síndrome',\n  'debe estudiar', 'tu carrera es', 'su carrera es', 'única carrera',\n];\n\nconst PRIORIDADES = ['alta', 'media'];\n\nfunction sinTildes(s) {\n  return String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\n}\n\nfunction extraerJson(texto) {\n  if (texto && typeof texto === 'object') return texto;\n  if (typeof texto !== 'string') throw new Error('Respuesta vacía');\n  let t = texto.trim();\n  const bloque = t.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  if (bloque) t = bloque[1].trim();\n  const ini = t.indexOf('{');\n  const fin = t.lastIndexOf('}');\n  if (ini === -1 || fin === -1) throw new Error('No se encontró un objeto JSON');\n  return JSON.parse(t.slice(ini, fin + 1));\n}\n\nconst esTexto = v => typeof v === 'string' && v.trim().length > 0;\nconst esListaDeTextos = (v, min = 1) => Array.isArray(v) && v.length >= min && v.every(esTexto);\n// Todos los textos (valores string) de un objeto anidado.\nconst textos = v => typeof v === 'string' ? [v] : (v && typeof v === 'object' ? Object.values(v).flatMap(textos) : []);\nconst limpiarLista = l => l.map(x => x.trim());\n\n// Devuelve { valido, errores, informe }. `informe` es el contenido limpio, con exactamente los campos de ContenidoInforme.\n// `evidenciasValidas` es la lista evidencias_validas que devolvió perfil_para_informe.\n// `opciones.necesidadEducativa` (opcional): su nombre solo puede aparecer en ajustes_sesion.\nfunction validarInforme(respuesta, evidenciasValidas, opciones) {\n  const errores = [];\n  let r;\n  try {\n    r = extraerJson(respuesta);\n  } catch (e) {\n    return { valido: false, errores: [`JSON inválido: ${e.message}`], informe: null };\n  }\n  if (!r || typeof r !== 'object' || Array.isArray(r)) {\n    return { valido: false, errores: ['La respuesta debe ser un objeto JSON'], informe: null };\n  }\n  const idsValidos = new Set(evidenciasValidas || []);\n\n  const evidencias = (ruta, lista, obligatoria) => {\n    if (!Array.isArray(lista) || !lista.every(esTexto)) {\n      errores.push(`${ruta}.evidencias debe ser una lista de ids de texto`);\n      return [];\n    }\n    if (obligatoria && lista.length === 0) errores.push(`${ruta} debe citar al menos una evidencia de evidencias_validas`);\n    const inexistentes = lista.filter(id => !idsValidos.has(id));\n    if (inexistentes.length) errores.push(`${ruta} cita evidencias inexistentes: ${inexistentes.join(', ')}`);\n    return limpiarLista(lista);\n  };\n  const objetos = (nombre, lista, min) => {\n    if (!Array.isArray(lista) || lista.length < min || !lista.every(x => x && typeof x === 'object' && !Array.isArray(x))) {\n      errores.push(`${nombre} debe ser una lista de objetos${min ? ' no vacía' : ' (puede estar vacía)'}`);\n      return [];\n    }\n    return lista;\n  };\n\n  const informe = {};\n  if (esTexto(r.resumen)) informe.resumen = r.resumen.trim();\n  else errores.push('resumen debe ser un texto no vacío');\n\n  informe.fortalezas = objetos('fortalezas', r.fortalezas, 1).map((f, i) => {\n    if (!esTexto(f.texto)) errores.push(`fortalezas[${i}].texto es obligatorio`);\n    return { texto: esTexto(f.texto) ? f.texto.trim() : '', evidencias: evidencias(`fortalezas[${i}]`, f.evidencias, true) };\n  });\n\n  informe.areas_para_explorar = objetos('areas_para_explorar', r.areas_para_explorar, 1).map((a, i) => {\n    if (!esTexto(a.area)) errores.push(`areas_para_explorar[${i}].area es obligatorio`);\n    if (!esTexto(a.por_que)) errores.push(`areas_para_explorar[${i}].por_que es obligatorio`);\n    return {\n      area: esTexto(a.area) ? a.area.trim() : '',\n      por_que: esTexto(a.por_que) ? a.por_que.trim() : '',\n      evidencias: evidencias(`areas_para_explorar[${i}]`, a.evidencias, true),\n    };\n  });\n\n  const foda = r.foda;\n  informe.foda = { fortalezas: [], oportunidades: [], debilidades: [], amenazas: [] };\n  if (!foda || typeof foda !== 'object' || Array.isArray(foda)) {\n    errores.push('foda es obligatorio');\n  } else {\n    for (const k of Object.keys(informe.foda)) {\n      if (esListaDeTextos(foda[k])) informe.foda[k] = limpiarLista(foda[k]);\n      else errores.push(`foda.${k} debe ser una lista de textos no vacía`);\n    }\n  }\n\n  if (esListaDeTextos(r.preguntas_sesion)) informe.preguntas_sesion = limpiarLista(r.preguntas_sesion);\n  else { informe.preguntas_sesion = []; errores.push('preguntas_sesion debe ser una lista de textos no vacía'); }\n\n  informe.senales = objetos('senales', r.senales, 0).map((s, i) => {\n    if (!esTexto(s.texto)) errores.push(`senales[${i}].texto es obligatorio`);\n    if (!PRIORIDADES.includes(s.prioridad)) errores.push(`senales[${i}].prioridad debe ser \"alta\" o \"media\"`);\n    return {\n      texto: esTexto(s.texto) ? s.texto.trim() : '',\n      prioridad: PRIORIDADES.includes(s.prioridad) ? s.prioridad : 'media',\n      evidencias: evidencias(`senales[${i}]`, s.evidencias, true),\n    };\n  });\n\n  if (typeof r.ajustes_sesion === 'string') informe.ajustes_sesion = r.ajustes_sesion.trim();\n  else { informe.ajustes_sesion = ''; errores.push('ajustes_sesion debe ser un texto (puede estar vacío)'); }\n\n  // Lenguaje clínico o de carrera única en cualquier parte del borrador.\n  const texto = sinTildes(JSON.stringify(informe));\n  const prohibidos = TERMINOS_PROHIBIDOS.filter(t => texto.includes(sinTildes(t)));\n  if (prohibidos.length) errores.push(`Contiene términos fuera de los límites (diagnóstico o carrera única): ${prohibidos.join(', ')}`);\n\n  // La necesidad educativa registrada solo puede usarse para ajustar la sesión (ADR 0003).\n  const nec = opciones && opciones.necesidadEducativa;\n  if (nec && sinTildes(nec) !== 'ninguna') {\n    const resto = { ...informe, ajustes_sesion: '' };\n    const patron = new RegExp('(^|[^a-z0-9])' + sinTildes(nec).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '([^a-z0-9]|$)');\n    if (textos(resto).some(t => patron.test(sinTildes(t)))) {\n      errores.push('La necesidad educativa registrada solo puede mencionarse en ajustes_sesion, no en el resto del informe');\n    }\n  }\n\n  return { valido: errores.length === 0, errores, informe };\n}\n\n// Arma el prompt del borrador. Fuente única para el nodo Code \"Preparar perfil y prompt\".\n// La forma pedida a la IA es exactamente la de src/types/informe.ts (ContenidoInforme).\n\nconst FORMA_JSON = '{\"resumen\":\"...\",\"fortalezas\":[{\"texto\":\"...\",\"evidencias\":[\"RIASEC-ACTUAL\"]}],\"areas_para_explorar\":[{\"area\":\"...\",\"por_que\":\"...\",\"evidencias\":[\"NOTA-Matemática\"]}],\"foda\":{\"fortalezas\":[\"...\"],\"oportunidades\":[\"...\"],\"debilidades\":[\"...\"],\"amenazas\":[\"...\"]},\"preguntas_sesion\":[\"...\"],\"senales\":[{\"texto\":\"...\",\"prioridad\":\"alta\",\"evidencias\":[\"OBS-1\"]}],\"ajustes_sesion\":\"...\"}';\n\nfunction construirPrompt(perfil, erroresPrevios) {\n  const reglas = [\n    'Eres un asistente que ayuda al Departamento de Consejería Estudiantil (DECE) de un colegio de Ecuador a preparar un BORRADOR de informe de Orientación Vocacional y Profesional (OVP), según el Manual de OVP del Ministerio de Educación.',\n    'El DECE revisará, corregirá y aprobará el informe. Tú no decides nada.',\n    'Límites obligatorios: no diagnostiques, no menciones trastornos ni enfermedades, no infieras condiciones nuevas, no recomiendes una carrera única ni digas qué debe estudiar. Los resultados RIASEC son áreas para explorar, no etiquetas ni destinos.',\n    'La necesidad educativa registrada solo sirve para sugerir cómo adaptar la sesión individual: menciónala únicamente en \"ajustes_sesion\".',\n    'Cada fortaleza, área para explorar y señal debe citar en \"evidencias\" al menos un id de la lista evidencias_validas del perfil (por ejemplo \"RIASEC-ACTUAL\", \"ASISTENCIA\", \"NOTA-Matemática\", \"OBS-12\"). Usa los ids exactamente como aparecen. No inventes evidencias ni datos.',\n    '\"senales\" son temas para conversar con prioridad (por ejemplo desmotivación, aislamiento, riesgo de abandono, muchas faltas): \"prioridad\" es \"alta\" o \"media\". Si no hay motivos en los datos, deja \"senales\" como lista vacía.',\n    'Escribe en español claro, en segunda o tercera persona respetuosa, con frases cortas.',\n    'Responde SOLO con un objeto JSON válido, sin texto adicional, con esta forma exacta (todos los campos son obligatorios):',\n    FORMA_JSON,\n  ];\n  let prompt = reglas.join('\\n') +\n    '\\n\\nPERFIL (anonimizado, datos sintéticos):\\n' + JSON.stringify(perfil, null, 2);\n  if (erroresPrevios && erroresPrevios.length) {\n    prompt += '\\n\\nTu respuesta anterior fue rechazada por estos motivos. Corrígelos y responde solo el JSON:\\n- ' + erroresPrevios.join('\\n- ');\n  }\n  return prompt;\n}\n\n// --- Nodo: valida el intento 2 contra src/types/informe.ts y evidencias_validas ---\nconst ctx = $('Validar intento 1').first().json;\nconst respuesta = $input.first().json.text;\nconst r = validarInforme(respuesta, ctx.evidencias_validas, { necesidadEducativa: ctx.perfil.estudiante.necesidad_educativa });\nreturn [{ json: {\n  evaluacion_id: ctx.evaluacion_id, estudiante_codigo: ctx.estudiante_codigo,\n  perfil: ctx.perfil, evidencias_validas: ctx.evidencias_validas,\n  valido: r.valido, errores: r.errores, informe: r.informe, intentos: 2,\n  prompt_reintento: construirPrompt(ctx.perfil, r.errores.length ? r.errores : ['No hubo respuesta del modelo']),\n} }];"
+      },
+      "name": "Validar intento 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// borrador si la IA pasó la validación; redaccion_manual tras dos fallas (spec F4).\n// Argumentos de public.guardar_informe(p_evaluacion_id, p_estado, p_contenido, p_modelo, p_error).\nconst r = $input.first().json;\nreturn [{ json: {\n  p_evaluacion_id: r.evaluacion_id,\n  p_estado: r.valido ? 'borrador' : 'redaccion_manual',\n  p_contenido: r.valido ? r.informe : null,\n  p_modelo: $('Configuración').first().json.modelo,\n  p_error: r.valido ? null : r.errores.join('; ').slice(0, 1000),\n} }];"
+      },
+      "name": "Preparar informe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuración').first().json.supabase_url }}/rest/v1/rpc/guardar_informe",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "name": "Guardar informe (guardar_informe)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "REEMPLAZAR",
+          "name": "Supabase OVP (service role)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "¿Se guardó?",
+              "leftValue": "={{ !!$json.evaluacion_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Se guardó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, evaluacion_id: $json.evaluacion_id, estado: $json.estado } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3840,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, mensaje: 'No se actualizó: el informe ya fue aprobado por el DECE o no existe.' } }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "name": "Responder 409 (aprobado)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3600,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## OVP Digital · borrador de informe\nEl trigger `avisar_n8n` de Supabase llama a este webhook al insertar en `evaluaciones` con `{ evaluacion_id, estudiante_codigo }` y el encabezado `x-ovp-secret`.\n\n1. Rechaza peticiones sin el secreto.\n2. `perfil_para_informe` devuelve el perfil sin nombres y `evidencias_validas`.\n3. La IA redacta el contenido con la forma de `src/types/informe.ts`.\n4. Se valida (campos, evidencias existentes, sin diagnóstico).\n5. Reintenta una vez; si falla, `redaccion_manual`.\n6. `guardar_informe` guarda el estado, el contenido, el modelo y el error; nunca pisa un informe aprobado.\n\nEl DECE revisa y aprueba siempre.",
+        "height": 380,
+        "width": 460
+      },
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook evaluación guardada": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada": {
+      "main": [
+        [
+          {
+            "node": "¿Entrada válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Entrada válida?": {
+      "main": [
+        [
+          {
+            "node": "Leer perfil (perfil_para_informe)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer perfil (perfil_para_informe)": {
+      "main": [
+        [
+          {
+            "node": "Preparar perfil y prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar perfil y prompt": {
+      "main": [
+        [
+          {
+            "node": "¿Perfil encontrado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Perfil encontrado?": {
+      "main": [
+        [
+          {
+            "node": "Borrador IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo de chat": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Borrador IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrador IA": {
+      "main": [
+        [
+          {
+            "node": "Validar intento 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar intento 1": {
+      "main": [
+        [
+          {
+            "node": "¿Válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Válido?": {
+      "main": [
+        [
+          {
+            "node": "Preparar informe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Borrador IA (reintento)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo de chat (reintento)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Borrador IA (reintento)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrador IA (reintento)": {
+      "main": [
+        [
+          {
+            "node": "Validar intento 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar intento 2": {
+      "main": [
+        [
+          {
+            "node": "Preparar informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar informe": {
+      "main": [
+        [
+          {
+            "node": "Guardar informe (guardar_informe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar informe (guardar_informe)": {
+      "main": [
+        [
+          {
+            "node": "¿Se guardó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se guardó?": {
+      "main": [
+        [
+          {
+            "node": "Responder 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 409 (aprobado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
