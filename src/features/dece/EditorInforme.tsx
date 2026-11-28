@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Boton, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
-import type { ContenidoInforme } from '../../types/informe'
+import { limpiarParaAprobar, type ContenidoInforme } from '../../types/informe'
 import type { EstadoInforme } from './ordenCola'
 import { describirEvidencia, type FuentesEvidencia } from './evidencias'
 
@@ -15,7 +15,22 @@ type Props = {
   onGuardado: () => void
 }
 
-const campo = 'w-full rounded-xl bg-fondo px-3 py-2 text-sm ring-1 ring-linea outline-none focus:ring-2 focus:ring-acento'
+const campo = 'w-full rounded-xl bg-fondo px-3 py-2 text-sm ring-1 ring-linea outline-none focus:ring-2 focus:ring-acento disabled:opacity-80'
+const FODA = ['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const
+const lineas = (texto: string) => texto.split('\n')
+
+function Evidencias({ ids, fuentes }: { ids: string[]; fuentes: FuentesEvidencia }) {
+  if (ids.length === 0) return null
+  return (
+    <ul className="mt-1 flex flex-wrap gap-1">
+      {ids.map((id) => <li key={id} className="rounded-md bg-fondo px-2 py-0.5 text-xs text-tinta-2 ring-1 ring-linea" title={id}>{describirEvidencia(id, fuentes)}</li>)}
+    </ul>
+  )
+}
+
+function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
+  return <button type="button" className="text-sm font-medium text-acento hover:underline" onClick={onClick}>+ {texto}</button>
+}
 
 export function EditorInforme({ informeId, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
   const [c, setC] = useState<ContenidoInforme>(inicial)
@@ -23,21 +38,15 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
   const [aviso, setAviso] = useState<string | null>(null)
   const aprobado = estado === 'aprobado'
 
-  function Evidencias({ ids }: { ids: string[] }) {
-    return (
-      <ul className="mt-1 flex flex-wrap gap-1">
-        {ids.map((id) => <li key={id} className="rounded-md bg-fondo px-2 py-0.5 text-xs text-tinta-2 ring-1 ring-linea" title={id}>{describirEvidencia(id, fuentes)}</li>)}
-      </ul>
-    )
-  }
-
   async function aprobar() {
     setGuardando(true)
     setAviso(null)
+    const limpio = limpiarParaAprobar(c)
     const { data: usuario } = await supabase.auth.getUser()
+    const ahora = new Date().toISOString()
     const { error } = await supabase.from('informes').update({
-      contenido: c, estado: 'aprobado', tiene_senales: c.senales.length > 0,
-      aprobado_por: usuario.user?.id, aprobado_en: new Date().toISOString(), actualizado_en: new Date().toISOString(),
+      contenido: limpio, estado: 'aprobado', tiene_senales: limpio.senales.length > 0,
+      aprobado_por: usuario.user?.id, aprobado_en: ahora, actualizado_en: ahora,
     }).eq('id', informeId)
     setGuardando(false)
     if (error) { setAviso('No se pudo aprobar. Intenta de nuevo.'); return }
@@ -52,6 +61,11 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
         {estado === 'aprobado' && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
       </div>
 
+      {estado === 'pendiente' && (
+        <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2" role="status">
+          n8n está preparando el borrador con IA; aparecerá aquí en unos segundos. Si no llega, puedes redactar el informe a mano.
+        </p>
+      )}
       {estado === 'redaccion_manual' && (
         <p className="rounded-xl bg-aviso-suave p-3 text-sm text-aviso" role="status">
           La IA no generó un borrador válido{error ? ` (${error})` : ''}. Los puntajes y la evidencia siguen disponibles: redacta el informe a mano.
@@ -67,9 +81,9 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
               <li key={i} className={`rounded-xl p-3 ring-1 ${s.prioridad === 'alta' ? 'bg-alerta-suave ring-alerta/20' : 'bg-aviso-suave ring-aviso/20'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-medium">{s.texto}</p>
-                  {!aprobado && <button type="button" className="text-xs text-tinta-2 hover:text-tinta" onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })} aria-label="Descartar señal">Descartar</button>}
+                  {!aprobado && <button type="button" className="text-xs text-tinta-2 hover:text-tinta" onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })}>Descartar</button>}
                 </div>
-                <Evidencias ids={s.evidencias} />
+                <Evidencias ids={s.evidencias} fuentes={fuentes} />
               </li>
             ))}
           </ul>
@@ -81,48 +95,45 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
         <textarea className={campo} rows={4} value={c.resumen} disabled={aprobado} onChange={(e) => setC({ ...c, resumen: e.target.value })} />
       </label>
 
-      {c.fortalezas.length > 0 && (
-        <section className="space-y-2">
-          <Titulo nivel={3}>Fortalezas</Titulo>
-          {c.fortalezas.map((f, i) => (
-            <div key={i}>
-              <input className={campo} value={f.texto} disabled={aprobado} onChange={(e) => setC({ ...c, fortalezas: c.fortalezas.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)) })} />
-              <Evidencias ids={f.evidencias} />
-            </div>
-          ))}
-        </section>
-      )}
-
-      {c.areas_para_explorar.length > 0 && (
-        <section className="space-y-2">
-          <Titulo nivel={3}>Áreas para explorar</Titulo>
-          {c.areas_para_explorar.map((a, i) => (
-            <div key={i} className="space-y-1">
-              <p className="text-sm font-medium">{a.area}</p>
-              <textarea className={campo} rows={2} value={a.por_que} disabled={aprobado} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, por_que: e.target.value } : x)) })} />
-              <Evidencias ids={a.evidencias} />
-            </div>
-          ))}
-        </section>
-      )}
-
-      {(['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const).some((k) => c.foda[k].length > 0) && (
-        <section className="space-y-2">
-          <Titulo nivel={3}>FODA</Titulo>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const).map((k) => (
-              <div key={k} className="rounded-xl bg-fondo p-3 text-sm">
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-tinta-3">{k}</p>
-                <ul className="list-disc space-y-0.5 pl-4">{c.foda[k].map((x, i) => <li key={i}>{x}</li>)}</ul>
-              </div>
-            ))}
+      <section className="space-y-2">
+        <Titulo nivel={3}>Fortalezas</Titulo>
+        {c.fortalezas.map((f, i) => (
+          <div key={i}>
+            <input className={campo} value={f.texto} disabled={aprobado} aria-label={`Fortaleza ${i + 1}`} onChange={(e) => setC({ ...c, fortalezas: c.fortalezas.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)) })} />
+            <Evidencias ids={f.evidencias} fuentes={fuentes} />
           </div>
-        </section>
-      )}
+        ))}
+        {!aprobado && <Agregar texto="Agregar fortaleza" onClick={() => setC({ ...c, fortalezas: [...c.fortalezas, { texto: '', evidencias: [] }] })} />}
+      </section>
+
+      <section className="space-y-2">
+        <Titulo nivel={3}>Áreas para explorar</Titulo>
+        {c.areas_para_explorar.map((a, i) => (
+          <div key={i} className="space-y-1">
+            <input className={`${campo} font-medium`} value={a.area} disabled={aprobado} placeholder="Área" aria-label={`Área ${i + 1}`} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, area: e.target.value } : x)) })} />
+            <textarea className={campo} rows={2} value={a.por_que} disabled={aprobado} placeholder="¿Por qué?" aria-label={`Motivo del área ${i + 1}`} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, por_que: e.target.value } : x)) })} />
+            <Evidencias ids={a.evidencias} fuentes={fuentes} />
+          </div>
+        ))}
+        {!aprobado && <Agregar texto="Agregar área" onClick={() => setC({ ...c, areas_para_explorar: [...c.areas_para_explorar, { area: '', por_que: '', evidencias: [] }] })} />}
+      </section>
+
+      <section className="space-y-2">
+        <Titulo nivel={3}>FODA</Titulo>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {FODA.map((k) => (
+            <label key={k} className="block space-y-1">
+              <span className="text-xs font-medium uppercase tracking-wide text-tinta-3">{k}</span>
+              <textarea className={campo} rows={3} value={c.foda[k].join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, foda: { ...c.foda, [k]: lineas(e.target.value) } })} />
+            </label>
+          ))}
+        </div>
+        <span className="text-xs text-tinta-3">Un elemento por línea.</span>
+      </section>
 
       <label className="block space-y-1">
         <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
-        <textarea className={campo} rows={5} value={c.preguntas_sesion.join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, preguntas_sesion: e.target.value.split('\n') })} />
+        <textarea className={campo} rows={5} value={c.preguntas_sesion.join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, preguntas_sesion: lineas(e.target.value) })} />
         <span className="text-xs text-tinta-3">Una pregunta por línea.</span>
       </label>
 

@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase'
 import { ESTADO_UI } from './estados'
 import { ordenarCola, type ItemCola } from './ordenCola'
 
+const ANIO_ACTUAL = '2025-2026'
+
 type Fila = ItemCola & { id: string; estudiantes: { nombre_ficticio: string; curso: string; paralelo: string } | null }
 
 
@@ -15,7 +17,8 @@ export function Cola() {
     let vigente = true
     async function cargar() {
       const { data } = await supabase.from('informes')
-        .select('id, estudiante_codigo, estado, tiene_senales, actualizado_en, estudiantes(nombre_ficticio, curso, paralelo)')
+        .select('id, estudiante_codigo, estado, tiene_senales, actualizado_en, estudiantes(nombre_ficticio, curso, paralelo), evaluaciones!inner(anio_lectivo)')
+        .eq('evaluaciones.anio_lectivo', ANIO_ACTUAL)
       if (vigente && data) setFilas(ordenarCola(data as unknown as Fila[]))
     }
     cargar()
@@ -32,7 +35,7 @@ export function Cola() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <p className="text-sm text-tinta-2">Año lectivo 2025-2026</p>
+        <p className="text-sm text-tinta-2">Año lectivo {ANIO_ACTUAL}</p>
         <Titulo nivel={1}>Casos para acompañar</Titulo>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
