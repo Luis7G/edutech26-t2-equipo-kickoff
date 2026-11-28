@@ -7,6 +7,7 @@
 | Meta AI | Investigación exploratoria inicial sobre OVP | El equipo contrastó con el Manual de OVP |
 | Codex | Revisión del informe de investigación, planificación inicial y primera documentación del repositorio | Revisado por el equipo |
 | Claude Code (Claude Opus) | Revisión de la documentación frente a las reglas y la rúbrica, especificación, ADR, y apoyo en el código y el workflow n8n | Cada integrante revisa y hace commit de su parte |
+| OpenAI Codex (en worktree aparte, coordinado con herdr) | Rediseño de la experiencia del estudiante (actividad paso a paso, hexágono RIASEC, portal e informe) y preparación del material del pitch | Claude Code revisó, integró y probó la rama; el equipo revisa la demo |
 
 No se entregaron datos personales reales a ninguna herramienta. Las planificaciones de OVP con nombres reales se leyeron localmente solo para resumir su estructura.
 
