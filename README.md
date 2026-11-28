@@ -1,60 +1,123 @@
-# OVP Digital · Equipo Kickoff
+# Brújula · Orientación vocacional · Equipo Kickoff
 
 **Track T2 · Infraestructura y mejora de sistemas educativos estudiantiles**
 
-## Problema y usuario
+**Demo en vivo:** https://edutech26-t2-equipo-kickoff.vercel.app (usuarios de prueba en la pantalla de inicio)
 
-Cuando la Orientación Vocacional y Profesional (OVP) se gestiona en papel, calificar cuestionarios y redactar informes individuales reduce el tiempo que los Departamentos de Consejería Estudiantil (DECE) pueden dedicar a conversar con cada estudiante. Archivar los resultados por separado también dificulta dar seguimiento desde 8.º de Educación General Básica hasta Bachillerato.
+**Brújula** es un portafolio vocacional digital del estudiante: reúne en un solo perfil, desde 8.º de EGB hasta Bachillerato, los resultados de las actividades de Orientación Vocacional y Profesional (OVP), las notas y la asistencia del sistema académico y las observaciones docentes. Con ese perfil, un workflow de n8n prepara el borrador del informe individual que el Departamento de Consejería Estudiantil (DECE) revisa, corrige y aprueba.
 
-El usuario principal es el profesional del DECE que revisa resultados y acompaña decisiones vocacionales. Los estudiantes responden el cuestionario y los docentes aportan observaciones al perfil.
+## Problema
 
-## Evidencia del problema
+El Manual de OVP del Ministerio de Educación (2.ª ed., 2021) define la OVP como un proceso continuo que debe trabajarse desde edades tempranas y no solo en Bachillerato. También pide que el DECE mantenga una sesión individual con cada estudiante al cierre de cada quimestre y que se lleve un registro del proceso.
 
-El informe de investigación *Digitalización de la Orientación Vocacional y Profesional*, secciones 4 y 5, describe el flujo en papel y sus dificultades de seguimiento. El informe se apoya en el Manual de OVP y en los Lineamientos para el Periodo Pedagógico de OVP del Ministerio de Educación de Ecuador. La evidencia disponible para este checkpoint es documental. La evidencia de entrevista está pendiente.
+En la práctica, la OVP se trabaja con talleres en papel (hojas A4, fichas, post-its) y el registro de cada estudiante queda disperso. Para una profesional del DECE con cientos de estudiantes, calificar instrumentos y redactar cada informe a mano no es viable. El resultado es que la OVP se concentra en los últimos años, cuando el estudiante ya está por decidir, y se pierde la trayectoria de los años anteriores.
 
-## Planificación del producto
+## Usuario
 
-1. Validar el problema y el flujo actual con una persona usuaria. Registrar hallazgos anonimizados; no presentar entrevistas como realizadas hasta hacerlas.
-2. Acordar un alcance de demo pequeño: registro sintético, cuestionario exploratorio, resultados explicables y revisión/validación por DECE.
-3. Construir un perfil con evidencias y marcas de tiempo para representar una trayectoria y no un resultado único.
-4. Diseñar un recorrido mínimo que pueda demostrarse de punta a punta; priorizar captura local y cola de sincronización para conectividad intermitente.
-5. Añadir n8n para una tarea demostrable, como preparar un borrador de informe con datos sintéticos, con revisión humana explícita.
-6. Preparar una demo repetible, documentar cómo ejecutarla y ensayar el Show and Tell con respaldo local.
+- **Usuario principal:** la profesional del DECE que acompaña la OVP de toda la institución. Necesita saber a quién atender primero, con qué evidencia y con un informe listo para revisar.
+- **Usuario secundario:** el estudiante de 8.º EGB a 3.º BGU, que responde las actividades desde su teléfono o computador y ve sus áreas para explorar.
+- **Contribuyente:** el docente o tutor, que registra observaciones breves sobre el estudiante.
 
-### Alcance propuesto para la primera demo
+## Evidencia
 
-- **Debe tener:** datos ficticios, cuestionario original o con licencia verificada, resultados transparentes, perfil con evidencias y revisión del DECE.
-- **Si alcanza el tiempo:** observación docente, exportación de resumen para familia y sincronización diferida.
-- **Fuera del alcance inicial:** integración real con Runachay, recomendaciones clínicas, diagnóstico, decisiones automáticas de carrera, datos reales de menores y cuestionarios propietarios sin licencia.
+Detalle en [docs/evidencia.md](docs/evidencia.md).
 
-## Arquitectura propuesta
+1. **Relato de campo (DECE-01):** una psicóloga de DECE del entorno de un integrante del equipo relata que la carga de trabajo le impide aplicar OVP en todos los niveles y que la concentra en los cursos finales, aunque la normativa indica iniciar antes. Es un relato transmitido por el integrante; la confirmación directa con preguntas estructuradas está pendiente.
+2. **Planificaciones reales:** revisamos cuatro planificaciones trimestrales de OVP de 8.º y 9.º EGB de una unidad educativa particular (2026-2027). Muestran talleres de 40 minutos con material en papel y ningún registro digital del avance individual. No se suben al repositorio porque contienen nombres reales.
+3. **Normativa:** Manual de OVP, 2.ª edición (Ministerio de Educación, 2021), capítulos 3 y 5.
 
-1. Una aplicación web progresiva captura cuestionarios y observaciones docentes sin conexión, aplica reglas locales de calificación y sincroniza los registros al recuperar internet.
-2. El perfil reúne resultados, observaciones y datos académicos autorizados. La integración con el sistema académico se plantea mediante API o archivos exportados, según disponibilidad.
-3. Con conexión, la IA ayuda a preparar un borrador de informe a partir del perfil. El profesional del DECE lo revisa, corrige y valida.
+## Qué resolvemos y qué no
 
-La demo se plantea con datos sintéticos. La arquitectura conceptual está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md), el plan en [docs/PLAN.md](docs/PLAN.md) y el borrador de pitch en [docs/PITCH.md](docs/PITCH.md).
+**Resolvemos (demo):**
+- Actividad OVP digital (cuestionario de intereses con ítems originales basados en el modelo RIASEC de Holland) con puntaje automático y transparente.
+- Perfil longitudinal que integra resultados OVP, notas, asistencia y observaciones docentes.
+- Borrador de informe preparado por n8n con IA, con cada afirmación ligada a su evidencia.
+- Cola de casos y revisión del DECE: editar, aprobar o rechazar el borrador.
+- Portal docente para registrar observaciones del aula, con permisos limitados por RLS.
 
-## Principios y límites
+**No resolvemos:**
+- Diagnóstico de trastornos, enfermedades o necesidades educativas. La IA solo señala patrones para conversar, con su evidencia.
+- Decisiones automáticas de carrera. Los resultados son áreas para explorar, no destinos.
+- Integración real con Runachay u otros sistemas del Ministerio (en la demo se usa el dataset ficticio).
+- Bolsa de empleo, envío de datos a universidades o uso comercial de perfiles.
+- Tests psicométricos propietarios sin licencia.
 
-- La IA puede ordenar información y redactar borradores; el DECE revisa y decide.
-- Los resultados son áreas para explorar, no etiquetas ni destinos.
-- Cada conclusión debe poder rastrearse a evidencia y ponderaciones visibles.
-- No guardar información personal ni secretos en Git.
-- La propuesta acompaña el proceso institucional de OVP; no sustituye al DECE, no diagnostica ni prescribe.
+## Arquitectura
 
-## Estructura del repositorio
+Resumen en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md), especificación en [docs/spec.md](docs/spec.md) y decisiones en [docs/adr/](docs/adr/).
 
-- `docs/`: planificación, alcance, arquitectura y pitch.
-- `n8n/`: exportaciones JSON de workflows.
-- `data/`: especificación y datos ficticios de demostración.
-- `src/`: aplicación y lógica de producto.
-- `PRIOR_WORK.md` y `AI_USAGE.md`: declaraciones requeridas por la hackathon.
+![Arquitectura](docs/arquitectura.png)
+
+```text
+Estudiante / DECE ──► App web (React + Vite) ──► Supabase (Auth, PostgreSQL con RLS)
+                                                   │ webhook al guardar una evaluación
+                                                   ▼
+                                     n8n: arma el perfil ──► IA (borrador JSON) ──► validación
+                                                   │
+                                                   ▼
+                                    informe en estado "borrador" ──► revisión y aprobación DECE
+```
+
+## Principios
+
+- El puntaje del cuestionario se calcula sin IA, con reglas visibles.
+- La IA redacta borradores; el DECE revisa y decide.
+- Cada señal o recomendación cita la evidencia que la sustenta.
+- A la IA solo se envían códigos (`EST-###`), nunca nombres.
+- Si la IA falla, el perfil y los puntajes siguen disponibles y el informe se marca para redacción manual.
+
+## Planificación
+
+Plan de trabajo y prioridades en [docs/PLAN.md](docs/PLAN.md). Guion del Show and Tell en [docs/PITCH.md](docs/PITCH.md).
 
 ## Ejecución
 
-Pendiente de implementar. Al existir una demo, añadir requisitos, configuración con `.env.example`, comandos exactos de instalación/ejecución y datos de acceso de prueba no sensibles.
+### Usar la demo desplegada
+
+Abre https://edutech26-t2-equipo-kickoff.vercel.app y elige un usuario de prueba:
+
+| Usuario | Correo | Clave | Qué ver |
+|---|---|---|---|
+| Estudiante de 10.º | `est082@demo.ovp` | `demo-est-2026` | Cuestionario, resultado explicado y trayectoria desde 8.º |
+| Estudiante de 8.º | `est014@demo.ovp` | `demo-est-2026` | Primer año de OVP |
+| Profesional del DECE | `dece@demo.ovp` | `demo-dece-2026` | Panel con indicadores, cola de casos, perfil con evidencia y revisión del informe |
+| Docente de Matemática | `docente@demo.ovp` | `demo-doc-2026` | Registro de observaciones del aula que alimentan el perfil |
+
+Todos los datos son sintéticos (ver [Privacidad](#privacidad)); la interfaz los presenta como lo haría la institución en producción.
+
+### Ejecutar en local
+
+Requisitos: [bun](https://bun.sh) 1.3 o superior, un proyecto de Supabase y una instancia de n8n.
+
+```bash
+bun install
+cp .env.example .env.local     # completar URL y claves de Supabase
+bun run dev                    # http://localhost:5173
+```
+
+Preparar la base de datos (una sola vez):
+
+1. Aplicar en orden las migraciones de `supabase/migrations/` (SQL Editor de Supabase o `supabase db push`).
+2. Cargar el dataset ficticio, el historial sintético y los usuarios de prueba: `bun run data:cargar`.
+3. Importar `n8n/ovp-borrador-informe.json` en n8n, configurar sus credenciales (ver [n8n/README.md](n8n/README.md)) y publicarlo.
+4. Registrar en Supabase la URL del webhook y el secreto con la función `configurar_n8n` (solo `service_role`).
+5. Opcional: `bun run data:precargar` crea borradores reales para cinco estudiantes.
+
+### Pruebas
+
+```bash
+bun run test          # reglas de negocio (Vitest)
+bun run typecheck
+bun run lint
+bun run test:e2e      # flujo completo con Playwright contra Supabase y n8n reales
+bun --env-file=.env.local scripts/prueba-flujo.ts   # integridad de la base y workflow n8n
+```
 
 ## Privacidad
 
-Esta versión de planificación no contiene datos de estudiantes ni credenciales. Antes de cualquier piloto real se deben definir y verificar las medidas institucionales de protección de datos, consentimiento y acceso por roles.
+Solo se usan datos sintéticos: el dataset ficticio de la organización (CC0) y un historial OVP generado por script. En una implementación real con menores de edad se requiere:
+
+- Consentimiento informado de representantes y asentimiento del estudiante.
+- Acceso por roles con Row Level Security: cada estudiante ve solo su perfil; el DECE ve los de su institución; el docente solo registra observaciones.
+- Seudonimización antes de enviar datos a servicios de IA y acuerdo de tratamiento con el proveedor.
+- Registro de quién aprueba cada informe y política de retención alineada con la LOPDP.
