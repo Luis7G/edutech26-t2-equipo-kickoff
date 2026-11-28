@@ -10,7 +10,7 @@ main:has(> .portal-estudiante) + footer {
 
 .portal-estudiante {
   --portal-gutter: clamp(1rem, 3vw, 4rem);
-  --portal-nav-inferior: calc(4.1rem + env(safe-area-inset-bottom, 0px));
+  --portal-nav-inferior: calc(4.6rem + env(safe-area-inset-bottom, 0px));
   display: grid;
   gap: clamp(1.5rem, 3vw, 3.5rem);
   min-height: calc(100dvh - 3.5rem);
@@ -27,7 +27,7 @@ main:has(> .portal-estudiante) + footer {
   position: fixed;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr);
   gap: 0.25rem;
   padding: 0.375rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-linea);
@@ -54,7 +54,7 @@ main:has(> .portal-estudiante) + footer {
 
 @media (min-width: 48rem) {
   .portal-estudiante {
-    grid-template-columns: minmax(9.5rem, 12rem) minmax(0, 1fr);
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
     align-items: start;
     padding-bottom: 3rem;
   }
@@ -83,7 +83,7 @@ main:has(> .portal-estudiante) + footer {
   }
 
   .portal-bienvenida-sombra {
-    background: linear-gradient(90deg, var(--color-noche) 28%, rgb(11 31 46 / 0.92) 39%, rgb(11 31 46 / 0.25) 69%, rgb(11 31 46 / 0.05));
+    background: linear-gradient(90deg, var(--color-noche) 28%, rgb(11 31 46 / 0.95) 40%, rgb(11 31 46 / 0.72) 67%, rgb(11 31 46 / 0.13) 84%, rgb(11 31 46 / 0.05));
   }
 
   .portal-bienvenida-texto {

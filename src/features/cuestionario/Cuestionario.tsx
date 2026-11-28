@@ -1,9 +1,9 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Boton } from '../../components/ui'
 import { COLOR_DIMENSION } from './colores'
 import { ESCALA, ORDEN_DIMENSIONES } from './items'
-import { ACTIVIDADES, guardarProgreso, moverActividad, recuperarProgreso, type Progreso } from './progreso'
+import { ACTIVIDADES, atajoActividad, guardarProgreso, moverActividad, recuperarProgreso, type Progreso } from './progreso'
 import { calcularPuntaje, type Puntaje, type Respuestas } from './puntaje'
 
 const CARAS = ['🙁', '😐', '🙂', '🤩']
@@ -18,10 +18,11 @@ const HITOS: Record<number, string> = {
 
 type Props = {
   clave: string
+  reinicio: ReactNode
   onEnviar: (respuestas: Respuestas, puntaje: Puntaje) => Promise<void>
 }
 
-export function Cuestionario({ clave, onEnviar }: Props) {
+export function Cuestionario({ clave, onEnviar, reinicio }: Props) {
   const [progreso, setProgreso] = useState(() => recuperarProgreso(clave))
   const [revisando, setRevisando] = useState(false)
   const [direccion, setDireccion] = useState(1)
@@ -72,16 +73,23 @@ export function Cuestionario({ clave, onEnviar }: Props) {
     actualizar({ respuestas, indice: siguiente })
   }
 
-  function tecla(evento: KeyboardEvent<HTMLElement>) {
-    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.repeat) return
-    if (!terminado && /^[1-4]$/.test(evento.key)) {
-      evento.preventDefault()
-      responder(Number(evento.key))
-    } else if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
-      evento.preventDefault()
-      mover(evento.key === 'ArrowLeft' ? -1 : 1)
-    }
-  }
+  const atenderAtajo = useEffectEvent((evento: KeyboardEvent) => {
+    if (enviando || document.querySelector('dialog[open]')) return
+    if (evento.target instanceof HTMLElement &&
+      (evento.target.isContentEditable || evento.target.closest('input, textarea, select'))) return
+
+    const atajo = atajoActividad(evento)
+    if (atajo === null || (terminado && typeof atajo === 'number')) return
+    evento.preventDefault()
+    if (typeof atajo === 'number') responder(atajo)
+    else mover(atajo === 'anterior' ? -1 : 1)
+  })
+
+  useEffect(() => {
+    const escuchar = (evento: KeyboardEvent) => atenderAtajo(evento)
+    document.addEventListener('keydown', escuchar)
+    return () => document.removeEventListener('keydown', escuchar)
+  }, [])
 
   function autocompletar() {
     const nuevas = { ...respuestas }
@@ -110,7 +118,7 @@ export function Cuestionario({ clave, onEnviar }: Props) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-5xl" onKeyDown={tecla} aria-label="Cuestionario de intereses">
+    <section className="mx-auto w-full max-w-5xl" aria-label="Cuestionario de intereses">
       <div className="mb-5 space-y-3 sm:mb-7">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
           <span className="font-bold text-tinta">{terminado ? 'Actividad completa' : `Actividad ${indice + 1} de ${TOTAL}`}</span>
@@ -143,7 +151,7 @@ export function Cuestionario({ clave, onEnviar }: Props) {
           </Boton>
           {error && <p className="mt-4 text-sm font-semibold text-alerta" role="alert">{error}</p>}
           <div className="mt-2">
-            <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(-1)} disabled={enviando}>Revisar respuestas</Boton>
+            <Boton type="button" variante="secundario" tamano="lg" onClick={() => mover(-1)} disabled={enviando}>Revisar respuestas</Boton>
           </div>
         </div>
       ) : (
@@ -171,20 +179,23 @@ export function Cuestionario({ clave, onEnviar }: Props) {
           </motion.div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
-            <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(-1)} disabled={indice === 0} aria-keyshortcuts="ArrowLeft">
-              <span aria-hidden>←</span> Anterior
+            <Boton type="button" variante="secundario" tamano="lg" onClick={() => mover(-1)} disabled={indice === 0} aria-keyshortcuts="ArrowLeft">
+              <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg> Anterior
             </Boton>
             {respuestas[actividad.id] !== undefined && (
-              <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(1)} aria-keyshortcuts="ArrowRight">
-                Siguiente <span aria-hidden>→</span>
+              <Boton type="button" variante="secundario" tamano="lg" onClick={() => mover(1)} aria-keyshortcuts="ArrowRight">
+                Siguiente <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
               </Boton>
             )}
             <p className="hidden text-xs text-tinta-2 md:block pointer-coarse:hidden">Teclas 1–4 para responder · ← → para navegar</p>
           </div>
-          <div className="mt-2 text-right">
-            <button type="button" className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-tinta-2 underline underline-offset-4" onClick={autocompletar}>Autocompletar</button>
-          </div>
         </>
+      )}
+      {!enviando && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          {!terminado && <button type="button" className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-tinta-2 underline underline-offset-4" onClick={autocompletar}>Autocompletar</button>}
+          {reinicio}
+        </div>
       )}
     </section>
   )

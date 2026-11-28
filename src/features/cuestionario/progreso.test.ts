@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVIDADES, claveProgreso, leerProgreso, moverActividad } from './progreso'
+import { ACTIVIDADES, atajoActividad, claveProgreso, leerProgreso, moverActividad } from './progreso'
 
 describe('progreso del cuestionario', () => {
   it('intercala las dimensiones de las actividades', () => {
@@ -25,5 +25,22 @@ describe('progreso del cuestionario', () => {
     expect(moverActividad({ respuestas, indice: 0 }, 1)).toBe(1)
     expect(moverActividad({ respuestas, indice: 1 }, 1)).toBe(1)
     expect(moverActividad({ respuestas, indice: 1 }, -1)).toBe(0)
+  })
+})
+
+describe('atajos de la actividad', () => {
+  const evento = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false, defaultPrevented: false, isComposing: false }
+
+  it('distingue anterior, siguiente y las respuestas de 1 a 4', () => {
+    expect(atajoActividad({ ...evento, key: 'ArrowLeft' })).toBe('anterior')
+    expect(atajoActividad({ ...evento, key: 'ArrowRight' })).toBe('siguiente')
+    expect(atajoActividad({ ...evento, key: '4' })).toBe(4)
+    expect(atajoActividad({ ...evento, key: '5' })).toBeNull()
+  })
+
+  it('respeta los atajos del navegador y las pulsaciones ya manejadas', () => {
+    expect(atajoActividad({ ...evento, key: 'ArrowLeft', altKey: true })).toBeNull()
+    expect(atajoActividad({ ...evento, key: 'ArrowRight', defaultPrevented: true })).toBeNull()
+    expect(atajoActividad({ ...evento, key: '1', repeat: true })).toBeNull()
   })
 })

@@ -5,6 +5,21 @@ export const ACTIVIDADES = [...ITEMS].sort((a, b) => Number(a.id.slice(1)) - Num
 
 export type Progreso = { respuestas: Respuestas; indice: number }
 
+type EventoAtajo = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'repeat' | 'defaultPrevented' | 'isComposing'>
+
+export function atajoActividad(evento: EventoAtajo) {
+  if (evento.defaultPrevented || evento.isComposing || evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.repeat) return null
+  switch (evento.key) {
+    case 'ArrowLeft': return 'anterior'
+    case 'ArrowRight': return 'siguiente'
+    case '1':
+    case '2':
+    case '3':
+    case '4': return Number(evento.key)
+    default: return null
+  }
+}
+
 export function moverActividad(progreso: Progreso, direccion: -1 | 1) {
   const { indice, respuestas } = progreso
   if (direccion === 1 && respuestas[ACTIVIDADES[indice].id] === undefined) return indice

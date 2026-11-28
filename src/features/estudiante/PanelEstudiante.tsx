@@ -5,11 +5,12 @@ import { supabase } from '../../lib/supabase'
 import { leerContenido, type ContenidoInforme } from '../../types/informe'
 import { Cuestionario } from '../cuestionario/Cuestionario'
 import { Resultado } from '../cuestionario/Resultado'
-import { claveProgreso, recuperarProgreso } from '../cuestionario/progreso'
+import { claveProgreso, guardarProgreso, recuperarProgreso } from '../cuestionario/progreso'
 import type { Puntaje, Respuestas } from '../cuestionario/puntaje'
 import { Trayectoria, type EvaluacionResumen } from '../perfil/Trayectoria'
 import { InformeEstudiante } from './InformeEstudiante'
 import { InicioEstudiante } from './InicioEstudiante'
+import { ReinicioActividad } from './ReinicioActividad'
 import './portal.css'
 
 const ANIO_ACTUAL = '2025-2026'
@@ -18,7 +19,7 @@ const COLUMNAS_EVALUACION = 'id, anio_lectivo, curso, codigo_riasec, puntajes, r
 const SECCIONES = [
   { id: 'inicio', nombre: 'Inicio', icono: 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z' },
   { id: 'perfil', nombre: 'Mi perfil', icono: 'M20 21H4v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5z M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z' },
-  { id: 'informe', nombre: 'Mi informe', icono: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6' },
+  { id: 'informe', nombre: 'Mensaje de tu consejería', icono: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6' },
 ] as const
 
 type Vista = (typeof SECCIONES)[number]['id'] | 'actividad'
@@ -32,6 +33,10 @@ function consultarEvaluaciones(codigo: string) {
 
 function evaluacionActual(evaluaciones: Evaluacion[]) {
   return evaluaciones.findLast((e) => e.anio_lectivo === ANIO_ACTUAL && !e.sintetica)
+}
+
+function cursoLegible(curso: string) {
+  return curso.replace(' EGB', ' de Educación General Básica').replace(' BGU', ' de Bachillerato General Unificado')
 }
 
 function informeVisto(clave: string, version: string, marcar = false) {
@@ -53,6 +58,8 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
   const [error, setError] = useState(false)
   const [informe, setInforme] = useState<Informe | null>()
   const [errorInforme, setErrorInforme] = useState(false)
+  const [reinicios, setReinicios] = useState(0)
+  const escribiendo = useRef(false)
   const contenido = useRef<HTMLDivElement>(null)
   const solicitada = parametros.get('vista')
   const activa = datos && evaluacionActual(datos.evaluaciones)
@@ -113,7 +120,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
       window.removeEventListener('focus', actualizarInforme)
       document.removeEventListener('visibilitychange', actualizarInforme)
     }
-  }, [codigo])
+  }, [codigo, reinicios])
 
   useEffect(() => {
     if (vista === 'informe' && informe) informeVisto(claveInforme, informe.version, true)
@@ -133,21 +140,51 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
 
   async function guardar(respuestas: Respuestas, puntaje: Puntaje) {
     if (!datos) throw new Error('Tu perfil todavía se está cargando.')
-    const { error } = await supabase.from('evaluaciones').insert({
-      // La base recalcula puntajes, código, año y curso.
-      estudiante_codigo: codigo, anio_lectivo: ANIO_ACTUAL, curso: datos.curso,
-      respuestas, puntajes: puntaje.dimensiones, codigo_riasec: puntaje.codigo,
-    })
-    if (error && error.code !== '23505') throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
+    if (escribiendo.current) throw new Error('Hay un cambio en curso. Espera e intenta otra vez.')
+    escribiendo.current = true
+    try {
+      const { error } = await supabase.from('evaluaciones').insert({
+        // La base recalcula puntajes, código, año y curso.
+        estudiante_codigo: codigo, anio_lectivo: ANIO_ACTUAL, curso: datos.curso,
+        respuestas, puntajes: puntaje.dimensiones, codigo_riasec: puntaje.codigo,
+      })
+      if (error && error.code !== '23505') throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
 
-    const guardadas = await consultarEvaluaciones(codigo)
-    const evaluaciones = guardadas.data as Evaluacion[] | null
-    if (guardadas.error || !evaluaciones || !evaluacionActual(evaluaciones)) {
-      throw new Error('Tus respuestas se guardaron. Intenta abrir tus resultados otra vez.')
+      const guardadas = await consultarEvaluaciones(codigo)
+      const evaluaciones = guardadas.data as Evaluacion[] | null
+      if (guardadas.error || !evaluaciones || !evaluacionActual(evaluaciones)) {
+        throw new Error('Tus respuestas se guardaron. Intenta abrir tus resultados otra vez.')
+      }
+      setDatos({ ...datos, evaluaciones })
+      abrir('perfil', true)
+    } finally {
+      escribiendo.current = false
     }
-    setDatos({ ...datos, evaluaciones })
-    abrir('perfil', true)
   }
+
+  async function reiniciar() {
+    if (escribiendo.current) throw new Error('Hay un cambio en curso. Espera e intenta otra vez.')
+    escribiendo.current = true
+    try {
+      const { error } = await supabase.rpc('reiniciar_mi_actividad')
+      if (error) throw new Error('No pudimos reiniciar la actividad. Intenta de nuevo en un momento.')
+
+      guardarProgreso(claveCuestionario, null)
+      setDatos((actuales) => actuales && {
+        ...actuales,
+        evaluaciones: actuales.evaluaciones.filter((e) => e.sintetica || e.anio_lectivo !== ANIO_ACTUAL),
+      })
+      setInforme(undefined)
+      setErrorInforme(false)
+      setReinicios((cantidad) => cantidad + 1)
+      abrir('actividad', true)
+      window.scrollTo({ top: 0 })
+    } finally {
+      escribiendo.current = false
+    }
+  }
+
+  const controlReinicio = <ReinicioActividad guardada={Boolean(activa)} onReiniciar={reiniciar} />
 
   return (
     <div className="portal-estudiante">
@@ -157,9 +194,9 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
           const nuevo = id === 'informe' && informeNuevo
           return (
             <button key={id} type="button" aria-current={seleccionada ? 'page' : undefined} onClick={() => abrir(id)}
-              className="relative flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-bold text-tinta-2 hover:bg-hundido aria-[current=page]:bg-marca-suave aria-[current=page]:text-marca-oscuro md:flex-row md:justify-start md:gap-2.5 md:px-3 md:text-sm">
+              className="relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-center text-xs leading-tight font-bold text-tinta-2 hover:bg-hundido aria-[current=page]:bg-marca-suave aria-[current=page]:text-marca-oscuro md:min-h-12 md:flex-row md:justify-start md:gap-2.5 md:px-3 md:text-left md:text-sm">
               <svg aria-hidden className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icono} /></svg>
-              {nombre}
+              <span className={nuevo ? 'pr-1.5' : undefined}>{nombre}</span>
               {nuevo && <span className="absolute top-2 right-2 size-2 rounded-full bg-marca md:right-2.5"><span className="sr-only"> (nuevo)</span></span>}
             </button>
           )
@@ -168,15 +205,18 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
       <div ref={contenido} tabIndex={-1} className="min-w-0">
         {error ? <p className="text-alerta" role="alert">No se pudo cargar tu perfil. Recarga la página para intentar de nuevo.</p> : !datos ? <Cargando /> : (
           <>
-            {vista === 'inicio' && <InicioEstudiante nombre={datos.nombre} curso={datos.curso} completado={Boolean(activa)}
+            {vista === 'inicio' && <InicioEstudiante nombre={datos.nombre} curso={cursoLegible(datos.curso)} completado={Boolean(activa)}
               respondidas={Object.keys(recuperarProgreso(claveCuestionario).respuestas).length}
               onActividad={() => abrir('actividad')} onPerfil={() => abrir('perfil')} />}
-            {vista === 'actividad' && <Cuestionario clave={claveCuestionario} onEnviar={guardar} />}
+            {vista === 'actividad' && <Cuestionario key={reinicios} clave={claveCuestionario} onEnviar={guardar} reinicio={controlReinicio} />}
             {vista === 'perfil' && (
               <div className="space-y-6 sm:space-y-8">
-                <header>
-                  <h1 className="text-3xl font-extrabold tracking-tight lg:text-5xl">Tu perfil vocacional</h1>
-                  <p className="mt-2 text-tinta-2">Conoce tus intereses y cómo han cambiado desde 8.º.</p>
+                <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                  <div>
+                    <h1 className="text-3xl font-extrabold tracking-tight lg:text-5xl">Tu perfil vocacional</h1>
+                    <p className="mt-2 max-w-5xl text-tinta-2">Conoce tus intereses y cómo han cambiado desde 8.º.</p>
+                  </div>
+                  {controlReinicio}
                 </header>
                 {activa ? (
                   <Resultado puntajes={activa.puntajes} codigo={activa.codigo_riasec} respuestas={activa.respuestas} />
@@ -188,7 +228,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
                     <h2 className="text-xl font-extrabold tracking-tight">Tu trayectoria</h2>
                     <p className="mt-1 text-sm text-tinta-2">Compara tus puntajes por curso y año lectivo.</p>
                   </div>
-                  <Trayectoria evaluaciones={datos.evaluaciones} grafico />
+                  <Trayectoria evaluaciones={datos.evaluaciones.map((e) => ({ ...e, curso: cursoLegible(e.curso) }))} grafico />
                 </section>
               </div>
             )}
