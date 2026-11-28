@@ -35,7 +35,7 @@ function Radar({ puntajes }: { puntajes: Record<Dimension, number> }) {
           </g>
         )
       })}
-      <motion.g style={{ transformOrigin: '150px 150px' }} initial={reducir ? false : { scale: 0.15, opacity: 0 }}
+      <motion.g className="motion-reduce:transform-none! motion-reduce:opacity-100!" style={{ transformOrigin: '150px 150px' }} initial={reducir ? false : { scale: 0.15, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }} transition={{ duration: reducir ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}>
         <polygon points={poligonoRadar(puntajes)} fill="var(--color-marca)" fillOpacity="0.25" stroke="var(--color-marca-oscuro)" strokeWidth="2.5" strokeLinejoin="round" />
         {ORDEN_DIMENSIONES.map((d, i) => {

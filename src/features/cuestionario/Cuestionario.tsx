@@ -129,14 +129,14 @@ export function Cuestionario({ clave, onEnviar }: Props) {
       {terminado ? (
         <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-marca-suave px-5 py-12 text-center ring-1 ring-marca/15 sm:p-16">
           {!reducir && Array.from({ length: 18 }, (_, n) => (
-            <motion.span key={n} aria-hidden className="pointer-events-none absolute top-[37%] left-1/2 -z-10 size-2 rounded-xs"
+            <motion.span key={n} aria-hidden className="pointer-events-none absolute top-20 left-1/2 -z-10 size-2 rounded-xs motion-reduce:hidden"
               style={{ background: COLOR_DIMENSION[ORDEN_DIMENSIONES[n % 6]] }}
-              initial={{ x: 0, y: 0, opacity: 1 }}
-              animate={{ x: Math.cos(n * Math.PI / 9) * (70 + n * 5), y: Math.sin(n * Math.PI / 9) * 110, rotate: n * 49, opacity: 0 }}
+              initial={{ x: 0, y: 0, opacity: 0 }}
+              animate={{ x: Math.cos(n * Math.PI / 9) * (70 + n * 5), y: Math.sin(n * Math.PI / 9) * 110, rotate: n * 49, opacity: [0, 1, 0] }}
               transition={{ duration: 0.75, ease: 'easeOut' }} />
           ))}
           <span aria-hidden className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-marca text-3xl font-bold text-white">✓</span>
-          <h1 ref={titulo} tabIndex={-1} className="text-4xl font-extrabold tracking-tight">¡Listo!</h1>
+          <h1 ref={titulo} tabIndex={-1} className="text-4xl font-extrabold tracking-tight outline-none">¡Listo!</h1>
           <p className="mx-auto mt-3 max-w-md text-tinta-2">Completaste las {TOTAL} actividades. Ya puedes descubrir tus intereses principales.</p>
           <Boton type="button" tamano="lg" className="mt-7" onClick={enviar} disabled={enviando}>
             {enviando ? 'Guardando…' : 'Ver mis resultados'}
@@ -153,10 +153,10 @@ export function Cuestionario({ clave, onEnviar }: Props) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: reducir ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
             style={{ '--tono-actividad': COLOR_DIMENSION[actividad.dimension] } as CSSProperties}
-            className="overflow-hidden rounded-[1.75rem] border border-linea bg-superficie shadow-(--shadow-suave)">
+            className="overflow-hidden rounded-[1.75rem] border border-linea bg-superficie shadow-(--shadow-suave) motion-reduce:transform-none! motion-reduce:opacity-100!">
             <div className="bg-[color-mix(in_srgb,var(--tono-actividad)_12%,white)] px-5 py-7 sm:px-10 sm:py-11">
               <p className="mb-3 text-sm font-bold text-tinta-2">¿Cuánto te gusta esta actividad?</p>
-              <h1 ref={titulo} tabIndex={-1} className="max-w-3xl text-2xl leading-snug font-extrabold tracking-tight text-balance sm:text-4xl">{actividad.texto}</h1>
+              <h1 ref={titulo} tabIndex={-1} className="max-w-3xl text-2xl leading-snug font-extrabold tracking-tight text-balance outline-none sm:text-4xl">{actividad.texto}</h1>
             </div>
             <div className="grid grid-cols-2 gap-3 p-4 sm:p-6 lg:grid-cols-4" role="group" aria-label="Elige una respuesta">
               {ESCALA.map(({ valor, etiqueta }, n) => (
