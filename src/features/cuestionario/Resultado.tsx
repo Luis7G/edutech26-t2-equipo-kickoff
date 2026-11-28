@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useId, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { COLOR_DIMENSION, EMOJI_DIMENSION } from './colores'
 import { DIMENSIONES, ESCALA, ITEMS, ORDEN_DIMENSIONES, type Dimension } from './items'
 import type { Respuestas } from './puntaje'
 import { CENTRO_RADAR, poligonoRadar, puntoRadar } from './radar'
+import { VideoCarrera } from './VideoCarrera'
 
 const EJEMPLOS: Record<Dimension, string[]> = {
   R: ['Mecánica automotriz', 'Agroecología', 'Electricidad', 'Carpintería', 'Tecnología en producción pecuaria'],
@@ -50,6 +51,7 @@ function Radar({ puntajes }: { puntajes: Record<Dimension, number> }) {
 export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<Dimension, number>; codigo: string; respuestas?: Respuestas }) {
   const principales = ORDEN_DIMENSIONES.filter((d) => codigo.includes(d)).sort((a, b) => codigo.indexOf(a) - codigo.indexOf(b))
   const tituloCaminos = useId()
+  const [video, setVideo] = useState<string | null>(null)
 
   return (
     <>
@@ -88,7 +90,15 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
               <h3 className="mt-4 text-xl font-extrabold tracking-tight">{DIMENSIONES[d].nombre}</h3>
               <p className="mt-2 text-sm text-tinta-2">{DIMENSIONES[d].descripcion}</p>
               <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Ejemplos de carreras y oficios">
-                {EJEMPLOS[d].map((ejemplo) => <li key={ejemplo} className="rounded-full bg-superficie px-2.5 py-1.5 text-xs font-semibold">{ejemplo}</li>)}
+                {EJEMPLOS[d].map((ejemplo) => (
+                  <li key={ejemplo} className="inline-flex items-center gap-1 rounded-full bg-superficie py-1 pr-1 pl-2.5 text-xs font-semibold">
+                    {ejemplo}
+                    <button type="button" onClick={() => setVideo(ejemplo)} aria-label={`Reproducir video: ${ejemplo}`} title="Ver video"
+                      className="grid size-6 cursor-pointer place-items-center rounded-full bg-marca text-white transition-colors hover:bg-marca-oscuro">
+                      <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </article>
           ))}
@@ -116,6 +126,7 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
           </div>
         )}
       </details>
+      <VideoCarrera key={video ?? 'cerrado'} carrera={video} onCambiar={setVideo} onCerrar={() => setVideo(null)} />
     </>
   )
 }
