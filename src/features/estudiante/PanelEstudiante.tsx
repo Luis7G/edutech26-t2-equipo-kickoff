@@ -225,7 +225,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
                 )}
                 <section className="space-y-4 rounded-(--radius-tarjeta) border border-linea bg-superficie p-5 shadow-(--shadow-suave) sm:p-8">
                   <div>
-                    <h2 className="text-xl font-extrabold tracking-tight">Tu trayectoria</h2>
+                    <h2 className="text-xl font-extrabold tracking-tight">Tus intereses año a año</h2>
                     <p className="mt-1 text-sm text-tinta-2">Compara tus puntajes por curso y año lectivo.</p>
                   </div>
                   <Trayectoria evaluaciones={datos.evaluaciones.map((e) => ({ ...e, curso: cursoLegible(e.curso) }))} grafico />

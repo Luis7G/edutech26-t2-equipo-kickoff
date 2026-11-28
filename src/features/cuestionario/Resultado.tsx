@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useId, type CSSProperties } from 'react'
 import { COLOR_DIMENSION, EMOJI_DIMENSION } from './colores'
 import { DIMENSIONES, ESCALA, ITEMS, ORDEN_DIMENSIONES, type Dimension } from './items'
-import { calcularPuntaje, type Respuestas } from './puntaje'
+import type { Respuestas } from './puntaje'
 import { CENTRO_RADAR, poligonoRadar, puntoRadar } from './radar'
 
 const EJEMPLOS: Record<Dimension, string[]> = {
@@ -49,8 +49,7 @@ function Radar({ puntajes }: { puntajes: Record<Dimension, number> }) {
 
 export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<Dimension, number>; codigo: string; respuestas?: Respuestas }) {
   const principales = ORDEN_DIMENSIONES.filter((d) => codigo.includes(d)).sort((a, b) => codigo.indexOf(a) - codigo.indexOf(b))
-  let hayEmpate = false
-  try { hayEmpate = respuestas ? calcularPuntaje(respuestas).hayEmpate : false } catch { hayEmpate = false }
+  const tituloCaminos = useId()
 
   return (
     <>
@@ -60,12 +59,6 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
           <div>
             <h2 className="text-xl font-extrabold tracking-tight">Tu mapa de intereses</h2>
             <p className="mt-2 text-sm text-tinta-2">RIASEC es un modelo que agrupa las actividades en seis tipos de interés, uno por cada letra.</p>
-            {principales.length > 0 && (
-              <p className="mt-4 rounded-xl bg-marca-suave px-4 py-3 text-sm text-marca-oscuro">
-                <strong className="block">Tus {principales.length} intereses principales</strong>
-                <span>{principales.map((d) => DIMENSIONES[d].nombre).join(', ')}</span>
-              </p>
-            )}
             <p className="mt-3 text-sm text-tinta-2">El mapa muestra cuánto te gustaron las actividades de cada grupo, de 0 a 100.</p>
             <dl className="mt-4 divide-y divide-linea">
               {ORDEN_DIMENSIONES.map((d) => (
@@ -77,16 +70,13 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
             </dl>
           </div>
         </div>
-        {hayEmpate && (
-          <p className="mt-5 rounded-xl bg-marca-suave p-3 text-sm text-marca-oscuro">
-            Algunos intereses tienen el mismo puntaje. Un empate indica el mismo nivel de interés. Para mostrar las tarjetas usamos el orden de las letras del modelo.
-          </p>
-        )}
       </section>
 
-      <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Ideas para explorar</h2>
-        <p className="mt-2 text-sm text-tinta-2">Usa estas ideas de carreras y ocupaciones para explorar lo que despierta tu curiosidad.</p>
+      <section aria-labelledby={tituloCaminos}>
+        <h2 id={tituloCaminos} className="text-2xl font-extrabold tracking-tight">Caminos que podrías explorar</h2>
+        <p className="mt-2 text-sm text-tinta-2">
+          Estos son tus 3 intereses principales. Encuentra carreras y oficios que tienen que ver con lo que te gusta hacer.
+        </p>
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {principales.map((d) => (
             <article key={d} style={{ '--tono-interes': COLOR_DIMENSION[d] } as CSSProperties}
@@ -97,7 +87,7 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
               </div>
               <h3 className="mt-4 text-xl font-extrabold tracking-tight">{DIMENSIONES[d].nombre}</h3>
               <p className="mt-2 text-sm text-tinta-2">{DIMENSIONES[d].descripcion}</p>
-              <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Ejemplos para explorar">
+              <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Ejemplos de carreras y oficios">
                 {EJEMPLOS[d].map((ejemplo) => <li key={ejemplo} className="rounded-full bg-superficie px-2.5 py-1.5 text-xs font-semibold">{ejemplo}</li>)}
               </ul>
             </article>
@@ -106,7 +96,7 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
       </section>
 
       <details className="rounded-(--radius-tarjeta) border border-linea bg-superficie px-5 text-sm sm:px-8">
-        <summary className="min-h-12 cursor-pointer py-3.5 font-bold">¿Cómo se calculó?</summary>
+        <summary className="min-h-12 cursor-pointer py-3.5 font-bold">¿Cómo calculamos tus puntajes?</summary>
         <p className="mb-4 text-tinta-2">Sumamos tus seis respuestas (de 1 a 4) por cada tipo de interés y convertimos la suma en un puntaje de 0 a 100 con una fórmula fija.</p>
         {respuestas && (
           <div className="grid gap-5 pb-5 xl:grid-cols-2">
