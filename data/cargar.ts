@@ -13,9 +13,10 @@ const db = createClient(url, claveServicio, { auth: { persistSession: false } })
 const DIR = new URL('./dataset-ficticio/', import.meta.url)
 
 export const USUARIOS_DEMO = [
-  { email: 'dece@demo.ovp', clave: 'demo-dece-2026', rol: 'dece', estudiante_codigo: null },
-  { email: 'est082@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-082' },
-  { email: 'est014@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-014' },
+  { email: 'dece@demo.ovp', clave: 'demo-dece-2026', rol: 'dece', estudiante_codigo: null, docente_codigo: null },
+  { email: 'est082@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-082', docente_codigo: null },
+  { email: 'est014@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-014', docente_codigo: null },
+  { email: 'docente@demo.ovp', clave: 'demo-doc-2026', rol: 'docente', estudiante_codigo: null, docente_codigo: 'DOC-02' },
 ] as const
 
 type Fila = Record<string, string> & { estado: string }
@@ -78,7 +79,7 @@ async function main() {
     const existente = lista?.users.find((x) => x.email === u.email)
     const id = existente?.id ?? (await db.auth.admin.createUser({ email: u.email, password: u.clave, email_confirm: true })).data.user?.id
     if (!id) throw new Error(`No se pudo crear ${u.email}`)
-    const { error: e } = await db.from('perfiles').upsert({ user_id: id, rol: u.rol, estudiante_codigo: u.estudiante_codigo })
+    const { error: e } = await db.from('perfiles').upsert({ user_id: id, rol: u.rol, estudiante_codigo: u.estudiante_codigo, docente_codigo: u.docente_codigo })
     if (e) throw new Error(`perfiles: ${e.message}`)
     console.log(`usuario: ${u.email} (${u.rol})`)
   }
