@@ -88,7 +88,7 @@ export function PanelDece() {
         ))}
       </dl>
 
-      <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Tarjeta className="space-y-5">
           <div className="space-y-1">
             <Titulo>Intereses predominantes por curso</Titulo>
@@ -165,7 +165,7 @@ export function PanelDece() {
           <Titulo>Panorama por curso</Titulo>
           <p className="text-sm text-tinta-2">Compara la participación en Orientación Vocacional y Profesional (OVP), las notas y la asistencia de cada curso.</p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de panorama por curso">
           <table className="w-full min-w-xl text-sm">
             <thead>
               <tr className="text-left text-sm font-bold text-tinta-2">
