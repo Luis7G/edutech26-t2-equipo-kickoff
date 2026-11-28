@@ -175,14 +175,22 @@ test('F6: el docente registra una observación que llega al perfil del DECE', as
   const texto = `Destacó en la resolución de problemas en grupo (${Date.now()})`
   await entrarComo(page, 'docente')
   await expect(page.getByRole('heading', { name: /Hola, Paula/ })).toBeVisible()
-  await page.getByRole('tab', { name: '8vo EGB' }).click()
-  await page.getByRole('button', { name: /Luciana Vásconez Guerrero/ }).click()
-  await page.getByPlaceholder('Describe una conducta concreta que viste en clase.').fill(texto)
-  await page.getByRole('button', { name: 'Registrar observación' }).click()
-  await expect(page.getByText(/Observación registrada/)).toBeVisible()
-  const { data } = await admin.from('observaciones').select('id').eq('texto', texto).single()
-  expect(data?.id).toBeTruthy()
-  await admin.from('observaciones').delete().eq('id', data!.id)
+  await page.getByRole('link', { name: /^Registrar una observación/ }).click()
+  await expect(page).toHaveURL('/docente/registrar')
+  try {
+    await page.getByLabel('Curso').selectOption('8vo EGB')
+    await page.getByLabel('Paralelo').selectOption('A')
+    await page.getByRole('searchbox', { name: 'Buscar estudiante' }).fill('EST-014')
+    await page.getByRole('button', { name: /Luciana Vásconez Guerrero/ }).click()
+    await page.getByPlaceholder('Describe una conducta concreta que viste en clase.').fill(texto)
+    await page.getByRole('button', { name: 'Registrar observación' }).click()
+    await expect(page.getByText(/Observación registrada/)).toBeVisible()
+    const { data } = await admin.from('observaciones').select('id').eq('texto', texto).single()
+    expect(data?.id).toBeTruthy()
+  } finally {
+    const { error } = await admin.from('observaciones').delete().eq('texto', texto)
+    expect(error).toBeNull()
+  }
 })
 
 
@@ -198,8 +206,11 @@ test('F6: el docente revisa, importa y exporta observaciones CSV', async ({ page
   try {
     await entrarComo(page, 'docente')
     await expect(page.getByRole('heading', { name: /Hola, Paula/ })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Observaciones' })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Subir observaciones (CSV)' }).click()
+    await expect(page.getByRole('link', { name: 'Observaciones', exact: true })).toHaveCount(0)
+    await page.getByRole('link', { name: /^Importar observaciones/ }).click()
+    await expect(page).toHaveURL('/docente/importar')
+    await page.getByRole('button', { name: 'Sincronizar con Google Drive / Sheets' }).click()
+    await expect(page.getByText('Disponible cuando tu institución conecte Google Workspace')).toBeVisible()
 
     const plantilla = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Descargar plantilla CSV' }).click()
@@ -215,10 +226,21 @@ test('F6: el docente revisa, importa y exporta observaciones CSV', async ({ page
     await page.getByRole('button', { name: 'Guardar observaciones' }).click()
     await expect(page.getByText('Se guardaron 2 observaciones.')).toBeVisible()
 
+    await page.getByRole('link', { name: 'Volver', exact: true }).click()
+    await page.getByRole('link', { name: /^Ver observaciones/ }).click()
+    await expect(page).toHaveURL('/docente/ver')
+    await page.getByLabel('Curso').selectOption('8vo EGB')
+    await page.getByLabel('Paralelo').selectOption('A')
+    await page.getByRole('combobox', { name: 'Estudiante', exact: true }).selectOption('EST-014')
+    await page.getByLabel('Desde').fill('2025-10-02')
+    await page.getByLabel('Hasta').fill('2025-10-02')
+    await expect(page.getByRole('table').getByText(segundo)).toBeVisible()
+    await expect(page.getByRole('table').getByText(texto)).toHaveCount(0)
+
     const exportacion = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Exportar mis observaciones (CSV)' }).click()
+    await page.getByRole('button', { name: 'Exportar (CSV)' }).click()
     const csv = await readFile((await (await exportacion).path())!, 'utf8')
-    expect(csv).toContain(`"EST-014","2025-10-01","${texto}"`)
+    expect(csv).not.toContain(texto)
     expect(csv).toContain(`"EST-014","2025-10-02","${segundo}"`)
 
     const { data, error } = await admin.from('observaciones').select('docente_codigo').in('texto', [texto, segundo])

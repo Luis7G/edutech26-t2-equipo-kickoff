@@ -26,6 +26,9 @@ function Rutas() {
     return (
       <Routes>
         <Route path="/docente" element={<PanelDocente docenteCodigo={perfil.docente_codigo} />} />
+        <Route path="/docente/ver" element={<PanelDocente docenteCodigo={perfil.docente_codigo} vista="ver" />} />
+        <Route path="/docente/registrar" element={<PanelDocente docenteCodigo={perfil.docente_codigo} vista="registrar" />} />
+        <Route path="/docente/importar" element={<PanelDocente docenteCodigo={perfil.docente_codigo} vista="importar" />} />
         <Route path="*" element={<Navigate to="/docente" replace />} />
       </Routes>
     )
@@ -35,13 +38,13 @@ function Rutas() {
       <Route path="/dece" element={<PanelDece />} />
       <Route path="/dece/casos" element={<Cola />} />
       <Route path="/dece/:codigo" element={<PerfilDece />} />
-      <Route path="*" element={<Navigate to="/dece" replace />} />
-    </Routes>
-  )
       <Route path="/dece/:codigo/asistencia" element={<PerfilDece detalle="asistencia" />} />
       <Route path="/dece/:codigo/notas" element={<PerfilDece detalle="notas" />} />
       <Route path="/dece/:codigo/intereses" element={<PerfilDece detalle="intereses" />} />
       <Route path="/dece/:codigo/observaciones" element={<PerfilDece detalle="observaciones" />} />
+      <Route path="*" element={<Navigate to="/dece" replace />} />
+    </Routes>
+  )
 }
 
 export default function App() {
