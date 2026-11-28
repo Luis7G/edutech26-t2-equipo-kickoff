@@ -43,17 +43,17 @@ export function VerObservaciones({ docenteCodigo, estudiantes }: { docenteCodigo
     <div className="space-y-5">
       <Tarjeta className="grid grid-cols-2 gap-4 xl:grid-cols-6">
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">Desde
-          <Campo type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
+          <Campo type="date" className="min-w-0 px-2! text-sm!" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
         </label>
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">Hasta
-          <Campo type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
+          <Campo type="date" className="min-w-0 px-2! text-sm!" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
         </label>
         <SelectorDocente etiqueta="Curso" value={curso} cambiar={(valor) => { setCurso(valor); setParalelo(''); setEstudiante('') }}>
-          <option value="">Todos los cursos</option>
+          <option value="">Todos</option>
           {cursos.map((valor) => <option key={valor}>{valor}</option>)}
         </SelectorDocente>
         <SelectorDocente etiqueta="Paralelo" value={paralelo} cambiar={(valor) => { setParalelo(valor); setEstudiante('') }}>
-          <option value="">Todos los paralelos</option>
+          <option value="">Todos</option>
           {paralelos.map((valor) => <option key={valor}>{valor}</option>)}
         </SelectorDocente>
         <div className="col-span-2 min-w-0">
