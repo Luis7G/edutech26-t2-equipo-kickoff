@@ -14,17 +14,17 @@ export function InicioEstudiante({ nombre, curso, completado, respondidas, onAct
         <img src="/img/escaleras.jpg" alt="" fetchPriority="high" className="portal-bienvenida-foto absolute inset-0 -z-20 h-full w-full object-cover" />
         <div className="portal-bienvenida-sombra absolute inset-0 -z-10" aria-hidden />
         <div className="portal-bienvenida-texto">
-          <p className="text-sm font-bold text-marca-suave">{curso}</p>
+          <p className="text-base font-semibold text-marca-suave sm:text-lg">{curso}</p>
           <h1 className="mt-3 text-[clamp(2.5rem,5vw,5rem)] leading-[1.04] font-extrabold tracking-[-0.06em] text-balance">
             {nombre ? `¡Hola, ${nombre}!` : '¡Hola!'}
           </h1>
-          <p className="mt-4 max-w-110 text-base leading-relaxed text-white/90 sm:text-lg">
+          <p className="mt-4 max-w-5xl text-base leading-relaxed text-white/90 sm:text-lg">
             {completado
               ? 'Ya tienes tu mapa de intereses. Vuelve a tus resultados y encuentra nuevas ideas para explorar.'
               : 'Descubre qué actividades despiertan tu curiosidad y encuentra ideas de carreras y ocupaciones para explorar.'}
           </p>
           <Boton type="button" variante="claro" tamano="lg" className="mt-7" onClick={completado ? onPerfil : onActividad}>
-            {completado ? 'Ver mi perfil' : respondidas ? 'Continuar' : 'Empezar'} <span aria-hidden>→</span>
+            {completado ? 'Ver mi perfil' : respondidas ? 'Continuar' : 'Empezar'} <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
           </Boton>
           {!completado && <p className="mt-4 text-sm font-semibold text-white/90">{respondidas ? `${respondidas} de 36 actividades respondidas` : 'Unos 5 minutos · 36 actividades'}</p>}
         </div>

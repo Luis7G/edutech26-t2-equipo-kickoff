@@ -20,7 +20,7 @@ function Radar({ puntajes }: { puntajes: Record<Dimension, number> }) {
 
   return (
     <svg className="mx-auto w-full max-w-88" viewBox="0 0 300 300" role="img" aria-labelledby={id}>
-      <title id={id}>Hexágono de intereses RIASEC</title>
+      <title id={id}>Hexágono de tus seis intereses</title>
       {[100, 75, 50, 25].map((nivel) => (
         <polygon key={nivel} points={poligonoRadar(nivel)} fill={nivel === 100 ? 'var(--color-fondo)' : 'none'} stroke="var(--color-linea)" />
       ))}
@@ -58,11 +58,15 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
         <div className="grid items-center gap-4 md:grid-cols-[1fr_1fr] md:gap-8">
           <figure><Radar puntajes={puntajes} /></figure>
           <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-extrabold tracking-tight">Tu mapa de intereses</h2>
-              <span className="rounded-full bg-marca-suave px-3 py-1.5 text-xs font-extrabold tracking-wide text-marca-oscuro">Código {codigo}</span>
-            </div>
-            <p className="mt-2 text-sm text-tinta-2">Cada eje muestra cuánto te gustaron las actividades de ese grupo, en una escala de 0 a 100.</p>
+            <h2 className="text-xl font-extrabold tracking-tight">Tu mapa de intereses</h2>
+            <p className="mt-2 text-sm text-tinta-2">RIASEC es un modelo que agrupa las actividades en seis tipos de interés, uno por cada letra.</p>
+            {principales.length > 0 && (
+              <p className="mt-4 rounded-xl bg-marca-suave px-4 py-3 text-sm text-marca-oscuro">
+                <strong className="block">Tus {principales.length} intereses principales</strong>
+                <span>{principales.map((d) => DIMENSIONES[d].nombre).join(', ')}</span>
+              </p>
+            )}
+            <p className="mt-3 text-sm text-tinta-2">El mapa muestra cuánto te gustaron las actividades de cada grupo, de 0 a 100.</p>
             <dl className="mt-4 divide-y divide-linea">
               {ORDEN_DIMENSIONES.map((d) => (
                 <div key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -75,13 +79,13 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
         </div>
         {hayEmpate && (
           <p className="mt-5 rounded-xl bg-marca-suave p-3 text-sm text-marca-oscuro">
-            Algunos intereses tienen el mismo puntaje. Las letras empatadas se ordenan según R, I, A, S, E, C y representan el mismo nivel de interés.
+            Algunos intereses tienen el mismo puntaje. Un empate indica el mismo nivel de interés. Para mostrar las tarjetas usamos el orden de las letras del modelo.
           </p>
         )}
       </section>
 
       <section>
-        <h2 className="text-2xl font-extrabold tracking-tight">Tus intereses principales</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight">Ideas para explorar</h2>
         <p className="mt-2 text-sm text-tinta-2">Usa estas ideas de carreras y ocupaciones para explorar lo que despierta tu curiosidad.</p>
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {principales.map((d) => (
@@ -103,7 +107,7 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
 
       <details className="rounded-(--radius-tarjeta) border border-linea bg-superficie px-5 text-sm sm:px-8">
         <summary className="min-h-12 cursor-pointer py-3.5 font-bold">¿Cómo se calculó?</summary>
-        <p className="mb-4 text-tinta-2">Cada interés suma tus 6 respuestas (de 1 a 4) y se lleva a una escala de 0 a 100. No interviene la IA.</p>
+        <p className="mb-4 text-tinta-2">Sumamos tus seis respuestas (de 1 a 4) por cada tipo de interés y convertimos la suma en un puntaje de 0 a 100 con una fórmula fija.</p>
         {respuestas && (
           <div className="grid gap-5 pb-5 xl:grid-cols-2">
             {ORDEN_DIMENSIONES.map((d) => (
