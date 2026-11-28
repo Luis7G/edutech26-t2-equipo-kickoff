@@ -15,8 +15,16 @@ describe('mensaje de consejería para el estudiante', () => {
     expect(mensaje).toEqual({
       resumen: 'En 8.º EGB subiste tu promedio a 8.5.',
       fortalezas: ['Curiosidad', 'Colaboración', 'Constancia'],
-      areas: [{ area: 'Ciencias', motivo: 'Disfrutas experimentar.' }],
+      areas: ['Ciencias'],
     })
+  })
+
+  it('dirige al estudiante una apertura institucional y quita el código', () => {
+    const mensaje = prepararMensajeConsejeria(leerContenido({
+      resumen: 'El estudiante EST-082 presenta un perfil con altas puntuaciones en las dimensiones Realista e Investigador. Tuvo interés en la ciencia.',
+    }))
+
+    expect(mensaje.resumen).toBe('Obtuviste puntajes altos en Realista e Investigador.')
   })
 
   it('presenta un saludo neutral si falta un resumen y usa solo las fortalezas disponibles', () => {

@@ -28,13 +28,8 @@ export function InformeEstudiante({ informe, cargando, error }: { informe: Conte
           {mensaje.areas.length > 0 && (
             <section className={`${tarjeta} bg-superficie`}>
               <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight"><span aria-hidden>🧭</span> Áreas para explorar</h2>
-              <ul className="mt-3 divide-y divide-linea">
-                {mensaje.areas.map(({ area, motivo }, i) => (
-                  <li key={i} className="py-2 first:pt-0">
-                    <p className="font-bold">{area}</p>
-                    {motivo && <p className="mt-1 text-sm text-tinta-2">{motivo}</p>}
-                  </li>
-                ))}
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-tinta-2 marker:text-marca">
+                {mensaje.areas.map((area) => <li key={area}>{area}</li>)}
               </ul>
             </section>
           )}

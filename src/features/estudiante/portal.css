@@ -83,7 +83,7 @@ main:has(> .portal-estudiante) + footer {
   }
 
   .portal-bienvenida-sombra {
-    background: linear-gradient(90deg, var(--color-noche) 28%, rgb(11 31 46 / 0.92) 39%, rgb(11 31 46 / 0.25) 69%, rgb(11 31 46 / 0.05));
+    background: linear-gradient(90deg, var(--color-noche) 28%, rgb(11 31 46 / 0.95) 40%, rgb(11 31 46 / 0.72) 67%, rgb(11 31 46 / 0.13) 84%, rgb(11 31 46 / 0.05));
   }
 
   .portal-bienvenida-texto {
