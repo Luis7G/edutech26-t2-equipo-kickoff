@@ -6,15 +6,15 @@ import { supabase } from '../../lib/supabase'
 
 // Cuentas institucionales de acceso rápido para la presentación (datos sintéticos, ver README).
 const ACCESOS = [
-  { rol: 'Estudiante', detalle: '10.º EGB · Paralelo A', email: 'est082@demo.ovp', clave: 'demo-est-2026', emoji: '🎒' },
-  { rol: 'Consejería DECE', detalle: 'Psicología educativa', email: 'dece@demo.ovp', clave: 'demo-dece-2026', emoji: '🧭' },
-  { rol: 'Docente', detalle: 'Matemática', email: 'docente@demo.ovp', clave: 'demo-doc-2026', emoji: '📚' },
+  { rol: 'Estudiante', detalle: '10.º de Educación General Básica · Paralelo A', email: 'est082@demo.ovp', clave: 'demo-est-2026', inicial: 'E' },
+  { rol: 'Consejería', detalle: 'Departamento de Consejería Estudiantil (DECE)', email: 'dece@demo.ovp', clave: 'demo-dece-2026', inicial: 'C' },
+  { rol: 'Docente', detalle: 'Matemática', email: 'docente@demo.ovp', clave: 'demo-doc-2026', inicial: 'D' },
 ]
 
 const CIFRAS = [
-  { valor: '8.º → 3.º BGU', texto: 'trayectoria vocacional continua' },
-  { valor: '3 fuentes', texto: 'actividades OVP, notas y docentes' },
-  { valor: '100 %', texto: 'informes revisados por el DECE' },
+  { valor: '8.º a Bachillerato', texto: 'trayectoria vocacional por año' },
+  { valor: '3 fuentes', texto: 'actividades de orientación, notas y observaciones docentes' },
+  { valor: 'Revisión', texto: 'la consejería aprueba los informes' },
 ]
 
 function IconoGoogle() {
@@ -65,21 +65,18 @@ export function Login() {
         <div className="absolute inset-0 bg-[linear-gradient(170deg,rgb(11_31_46/0.6)_0%,rgb(11_31_46/0.5)_40%,rgb(7_89_85/0.94)_100%)]" />
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
           <Logo claro />
-          <div className="max-w-xl space-y-6">
-            <motion.p {...aparecer(0.2)} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold text-white backdrop-blur">
-              <span className="size-2 rounded-full bg-[#ffd36b]" /> Orientación Vocacional y Profesional
-            </motion.p>
-            <motion.h1 {...aparecer(0.3)} className="text-4xl font-extrabold leading-[1.08] tracking-[-0.015em] text-white text-balance xl:text-5xl">
-              Cada estudiante descubre su rumbo. Cada consejero llega a todos.
-            </motion.h1>
-            <motion.p {...aparecer(0.4)} className="text-lg text-white/85 text-pretty">
-              Brújula acompaña la OVP desde 8.º EGB hasta el Bachillerato: actividades interactivas, trayectoria por año e informes listos para revisar en la consejería estudiantil.
+          <div className="max-w-5xl space-y-6">
+            <motion.h2 {...aparecer(0.2)} className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-[-0.015em] text-white text-balance xl:text-5xl">
+              Un perfil vocacional que crece con cada estudiante.
+            </motion.h2>
+            <motion.p {...aparecer(0.3)} className="text-lg leading-relaxed text-white/90 text-pretty">
+              Brújula acompaña la Orientación Vocacional y Profesional (OVP) desde 8.º <abbr title="Educación General Básica">EGB</abbr> hasta el Bachillerato. Reúne actividades de intereses, resultados por año e informes que revisa la consejería estudiantil.
             </motion.p>
             <motion.dl {...aparecer(0.5)} className="grid grid-cols-3 gap-4 border-t border-white/20 pt-6">
               {CIFRAS.map((c) => (
                 <div key={c.valor}>
                   <dt className="text-xl font-extrabold text-white">{c.valor}</dt>
-                  <dd className="text-sm text-white/75">{c.texto}</dd>
+                  <dd className="text-sm text-white/90">{c.texto}</dd>
                 </div>
               ))}
             </motion.dl>
@@ -89,11 +86,11 @@ export function Login() {
 
       {/* Formulario */}
       <main className="flex items-center justify-center bg-superficie px-5 py-10 sm:px-10">
-        <motion.div {...aparecer(0.1)} className="w-full max-w-md space-y-8">
-          <div className="space-y-5">
-            <div className="lg:hidden"><Logo /></div>
+        <motion.div {...aparecer(0.1)} className="mx-auto w-full max-w-md space-y-8">
+          <div className="space-y-5 text-center">
+            <div className="flex justify-center lg:hidden"><Logo /></div>
             <div className="space-y-2">
-              <h2 className="text-3xl font-extrabold tracking-[-0.015em]">Te damos la bienvenida</h2>
+              <h1 className="text-3xl font-extrabold tracking-[-0.015em] text-balance sm:text-4xl">Te damos la bienvenida</h1>
               <p className="text-tinta-2">Ingresa con la cuenta de tu institución educativa.</p>
             </div>
           </div>
@@ -107,7 +104,7 @@ export function Login() {
             <IconoGoogle /> Continuar con Google
           </Boton>
 
-          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-tinta-3">
+          <div className="flex items-center gap-3 text-xs font-semibold text-tinta-2">
             <span className="h-px flex-1 bg-linea" /> o con tu correo <span className="h-px flex-1 bg-linea" />
           </div>
 
@@ -119,7 +116,7 @@ export function Login() {
             <label className="block space-y-1.5">
               <span className="flex justify-between text-sm font-semibold">
                 Contraseña
-                <button type="button" className="font-medium text-marca hover:underline" onClick={() => setMensaje({ tipo: 'info', texto: 'Para restablecer tu contraseña, comunícate con la secretaría o el DECE de tu colegio.' })}>¿La olvidaste?</button>
+                <button type="button" className="font-medium text-marca hover:underline" onClick={() => setMensaje({ tipo: 'info', texto: 'Para restablecer tu contraseña, comunícate con la secretaría o la consejería de tu colegio.' })}>¿La olvidaste?</button>
               </span>
               <Campo type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} required />
             </label>
@@ -132,7 +129,7 @@ export function Login() {
           </form>
 
           <section aria-labelledby="accesos" className="space-y-3 rounded-2xl bg-hundido/70 p-4">
-            <h3 id="accesos" className="text-xs font-bold uppercase tracking-wider text-tinta-3">Acceso rápido por perfil</h3>
+            <h3 id="accesos" className="text-sm font-bold text-tinta-2">Acceso rápido por perfil</h3>
             <div className="grid gap-2">
               {ACCESOS.map((a) => (
                 <button
@@ -142,19 +139,19 @@ export function Login() {
                   onClick={() => entrar(undefined, a)}
                   className="group flex items-center gap-3 rounded-xl bg-superficie px-3.5 py-2.5 text-left ring-1 ring-linea transition hover:-translate-y-0.5 hover:shadow-(--shadow-suave) hover:ring-marca/40 disabled:opacity-60"
                 >
-                  <span className="grid size-10 place-items-center rounded-lg bg-marca-suave text-xl" aria-hidden>{a.emoji}</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-marca-suave text-sm font-extrabold text-marca-oscuro" aria-hidden>{a.inicial}</span>
                   <span className="flex-1">
                     <span className="block font-semibold">{a.rol}</span>
                     <span className="block text-sm text-tinta-2">{a.detalle}</span>
                   </span>
-                  <span className="text-tinta-3 transition group-hover:translate-x-0.5 group-hover:text-marca" aria-hidden>→</span>
+                  <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 text-marca-oscuro transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
                 </button>
               ))}
             </div>
           </section>
 
-          <p className="flex items-center gap-2 text-xs text-tinta-3">
-            <LogoMarca className="size-4" /> Acceso protegido por rol · Los datos de cada estudiante solo los ve su consejería.
+          <p className="flex items-center justify-center gap-2 text-xs text-tinta-2">
+            <LogoMarca className="size-4 shrink-0" /> El acceso a la información depende del rol de tu cuenta.
           </p>
         </motion.div>
       </main>
