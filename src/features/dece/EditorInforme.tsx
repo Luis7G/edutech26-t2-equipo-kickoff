@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AreaTexto, Boton, Campo, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { limpiarParaAprobar, type ContenidoInforme } from '../../types/informe'
@@ -7,12 +7,13 @@ import { describirEvidencia, type FuentesEvidencia } from './evidencias'
 
 type Props = {
   informeId: string
+  evaluacionId: string
   estado: EstadoInforme
   inicial: ContenidoInforme
   modelo: string | null
   error: string | null
   fuentes: FuentesEvidencia
-  onGuardado: () => void
+  onGuardado: () => Promise<void>
 }
 
 const FODA = ['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const
@@ -28,8 +29,16 @@ const lineas = (texto: string) => texto.split('\n')
 function Evidencias({ ids, fuentes }: { ids: string[]; fuentes: FuentesEvidencia }) {
   if (ids.length === 0) return null
   return (
-    <ul className="mt-1 flex flex-wrap gap-1">
-      {ids.map((id) => <li key={id} className="rounded-md bg-fondo px-2 py-0.5 text-xs text-tinta-2 ring-1 ring-linea" title={id}>{describirEvidencia(id, fuentes)}</li>)}
+    <ul className="mt-2 grid gap-2 md:grid-cols-2">
+      {[...new Set(ids)].map((id) => {
+        const evidencia = describirEvidencia(id, fuentes)
+        return (
+          <li key={id} className="rounded-lg border border-linea bg-superficie p-3 text-sm break-words">
+            <p className="font-semibold">{evidencia.titulo}</p>
+            {evidencia.detalle && <p className="mt-1 text-tinta-2">{evidencia.detalle}</p>}
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -38,15 +47,17 @@ function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
   return <button type="button" className="text-sm font-medium text-acento hover:underline" onClick={onClick}>+ {texto}</button>
 }
 
-export function EditorInforme({ informeId, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
+export function EditorInforme({ informeId, evaluacionId, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
   const [c, setC] = useState<ContenidoInforme>(inicial)
-  const [guardando, setGuardando] = useState(false)
+  const [accion, setAccion] = useState<'aprobar' | 'regenerar' | null>(null)
+  const [confirmar, setConfirmar] = useState(false)
+  const botonRegenerar = useRef<HTMLButtonElement>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const aprobado = estado === 'aprobado'
   const [pestana, setPestana] = useState<Pestana>('resumen')
 
   async function aprobar() {
-    setGuardando(true)
+    setAccion('aprobar')
     setAviso(null)
     const limpio = limpiarParaAprobar(c)
     const { data: usuario } = await supabase.auth.getUser()
@@ -55,21 +66,58 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
       contenido: limpio, estado: 'aprobado', tiene_senales: limpio.senales.length > 0,
       aprobado_por: usuario.user?.id, aprobado_en: ahora, actualizado_en: ahora,
     }).eq('id', informeId)
-    setGuardando(false)
-    if (error) { setAviso('No se pudo aprobar. Intenta de nuevo.'); return }
-    onGuardado()
+    if (error) setAviso('No se pudo aprobar. Intenta de nuevo.')
+    else await onGuardado()
+    setAccion(null)
+  }
+
+  async function regenerar() {
+    setAccion('regenerar')
+    setAviso(null)
+    const { error } = await supabase.rpc('regenerar_informe', { p_evaluacion_id: evaluacionId })
+    if (error) {
+      setAviso('No se pudo solicitar una nueva propuesta. Intenta de nuevo.')
+    } else {
+      await onGuardado()
+      setConfirmar(false)
+    }
+    setAccion(null)
   }
 
   return (
     <Tarjeta className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1.5">
-          <Titulo>Informe OVP</Titulo>
-        {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">✨ Propuesta generada con IA · revisa antes de aprobar</Etiqueta></span>}
+          <Titulo>Informe de Orientación Vocacional y Profesional</Titulo>
+        {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">Propuesta generada con IA</Etiqueta></span>}
         {estado === 'aprobado' && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
         </div>
-        {!aprobado && <Boton onClick={aprobar} disabled={guardando || c.resumen.trim() === ''}>{guardando ? 'Aprobando…' : 'Aprobar informe'}</Boton>}
+        <div className="flex flex-wrap gap-3">
+          {estado !== 'pendiente' && (
+            <Boton ref={botonRegenerar} variante="secundario" type="button" disabled={accion !== null} aria-expanded={confirmar}
+              onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
+              Generar nueva propuesta
+            </Boton>
+          )}
+          {!aprobado && (
+            <Boton type="button" onClick={aprobar} disabled={accion !== null || confirmar || c.resumen.trim() === ''}>
+              {accion === 'aprobar' ? 'Aprobando…' : 'Aprobar informe'}
+            </Boton>
+          )}
+        </div>
       </div>
+
+      {confirmar && (
+        <div className="space-y-3 rounded-xl border border-aviso/30 bg-aviso-suave p-4">
+          <p>La nueva propuesta reemplazará el informe actual y sus cambios. {aprobado && 'El estudiante dejará de ver el informe hasta que apruebes la nueva versión.'}</p>
+          <div className="flex flex-wrap gap-3">
+            <Boton type="button" onClick={regenerar} disabled={accion !== null}>{accion === 'regenerar' ? 'Solicitando…' : 'Confirmar nueva propuesta'}</Boton>
+            <Boton type="button" variante="secundario" disabled={accion !== null}
+              onClick={() => { setConfirmar(false); setAviso(null); botonRegenerar.current?.focus() }}>Cancelar</Boton>
+          </div>
+        </div>
+      )}
+      {aviso && <p className="text-sm text-alerta" role="alert">{aviso}</p>}
 
       {estado === 'pendiente' && (
         <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2" role="status">
@@ -94,16 +142,16 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
       {pestana === 'resumen' && (
         <div className="space-y-6">
       {c.senales.length > 0 && (
-        <section className="space-y-2">
-          <Titulo nivel={3}>Señales para conversar</Titulo>
-          <p className="text-xs text-tinta-3">Patrones en la evidencia. No son diagnósticos.</p>
-          <ul className="space-y-2">
+        <section className="space-y-3">
+          <h3 className="text-lg font-bold">Señales para conversar</h3>
+          <ul className="space-y-3">
             {c.senales.map((s, i) => (
-              <li key={i} className={`rounded-xl p-3 ring-1 ${s.prioridad === 'alta' ? 'bg-alerta-suave ring-alerta/20' : 'bg-aviso-suave ring-aviso/20'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">{s.texto}</p>
-                  {!aprobado && <button type="button" className="text-xs text-tinta-2 hover:text-tinta" onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })}>Descartar</button>}
+              <li key={i} className={`space-y-3 rounded-xl border p-4 ${s.prioridad === 'alta' ? 'border-alerta/25 bg-alerta-suave' : 'border-aviso/25 bg-aviso-suave'}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Etiqueta tono={s.prioridad === 'alta' ? 'alerta' : 'aviso'}>Prioridad {s.prioridad}</Etiqueta>
+                  {!aprobado && <Boton type="button" variante="secundario" disabled={accion !== null} onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })}>Descartar</Boton>}
                 </div>
+                <h4 className="text-lg font-bold break-words">{s.texto}</h4>
                 <Evidencias ids={s.evidencias} fuentes={fuentes} />
               </li>
             ))}
@@ -148,7 +196,7 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
       {pestana === 'foda' && (
         <div className="space-y-6">
       <section className="space-y-2">
-        <Titulo nivel={3}>FODA</Titulo>
+        <Titulo nivel={3}>Fortalezas, oportunidades, debilidades y amenazas (FODA)</Titulo>
         <div className="grid gap-2 sm:grid-cols-2">
           {FODA.map((k) => (
             <label key={k} className="block space-y-1">
@@ -179,7 +227,6 @@ export function EditorInforme({ informeId, estado, inicial, modelo, error, fuent
       )}
       {!aprobado && (
         <div className="flex flex-col items-end gap-2 border-t border-linea pt-4">
-          {aviso && <p className="text-sm text-alerta" role="alert">{aviso}</p>}
           <p className="text-xs text-tinta-3">Al aprobar, el estudiante podrá ver su resumen y sus áreas para explorar.</p>
         </div>
       )}

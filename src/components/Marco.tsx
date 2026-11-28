@@ -1,66 +1,54 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cerrarSesion, useSesion } from '../features/auth/sesion'
 import { Logo } from './Logo'
 
 const ROL = {
   estudiante: 'Estudiante',
-  dece: 'Consejería estudiantil · DECE',
+  dece: 'Departamento de Consejería Estudiantil',
   docente: 'Docente',
 } as const
 
-const NAVEGACION = {
-  dece: [
-    { a: '/dece', texto: 'Panel', fin: true },
-    { a: '/dece/casos', texto: 'Casos' },
-  ],
-  docente: [{ a: '/docente', texto: 'Observaciones', fin: true }],
-  estudiante: [],
-} as const
+const NAVEGACION_DECE = [
+  { ruta: '/dece', texto: 'Panel' },
+  { ruta: '/dece/casos', texto: 'Casos' },
+] as const
 
 export function Marco({ children }: { children: ReactNode }) {
   const sesion = useSesion()
+  const { pathname } = useLocation()
   if (sesion.estado !== 'activo') return <>{children}</>
   const { perfil } = sesion
+  const esDece = perfil.rol === 'dece'
+  const rutaActiva = pathname.replace(/\/$/, '') === '/dece' ? '/dece' : '/dece/casos'
   const inicial = perfil.email.slice(0, 1).toUpperCase()
 
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-linea/80 bg-superficie/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[120rem] items-center gap-6 px-4 sm:px-6 lg:px-10">
-          <Logo />
-          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
-            {NAVEGACION[perfil.rol].map((n) => (
-              <NavLink
-                key={n.a}
-                to={n.a}
-                end={'fin' in n}
-                className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-marca-suave text-marca-oscuro' : 'text-tinta-2 hover:bg-hundido hover:text-tinta'}`}
-              >
-                {n.texto}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
+        <div className={`mx-auto grid max-w-[120rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 lg:px-10 ${esDece ? 'md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-6' : ''}`}>
+          <div className="flex h-16 items-center"><Logo /></div>
+          {esDece && (
+            <nav aria-label="Principal" className="col-span-2 row-start-2 flex gap-1 pb-2 md:col-span-1 md:col-start-2 md:row-start-1 md:pb-0">
+              {NAVEGACION_DECE.map(({ ruta, texto }) => (
+                <Link key={ruta} to={ruta} aria-current={rutaActiva === ruta ? 'page' : undefined}
+                  className="inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-base font-bold text-tinta-2 transition-colors hover:bg-hundido hover:text-tinta aria-[current=page]:bg-marca-suave aria-[current=page]:text-marca-oscuro">
+                  {texto}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <div className={`col-start-2 row-start-1 ml-auto flex items-center gap-3 ${esDece ? 'md:col-start-3' : ''}`}>
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-sm font-semibold">{ROL[perfil.rol]}</p>
-              <p className="text-xs text-tinta-3">{perfil.estudiante_codigo ?? perfil.docente_codigo ?? 'Unidad Educativa'}</p>
+              <p className="text-xs text-tinta-2">{perfil.estudiante_codigo ?? perfil.docente_codigo ?? 'Unidad Educativa'}</p>
             </div>
             <span className="grid size-9 place-items-center rounded-full bg-marca text-sm font-bold text-white" aria-hidden>{inicial}</span>
-            <button type="button" onClick={() => cerrarSesion()} className="rounded-full px-3 py-2 text-sm font-semibold text-tinta-2 hover:bg-hundido hover:text-tinta">
+            <button type="button" onClick={() => cerrarSesion()} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-tinta-2 hover:bg-hundido hover:text-tinta">
               Salir
             </button>
           </div>
         </div>
-        {NAVEGACION[perfil.rol].length > 0 && (
-          <nav aria-label="Principal móvil" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
-            {NAVEGACION[perfil.rol].map((n) => (
-              <NavLink key={n.a} to={n.a} end={'fin' in n} className={({ isActive }) => `shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${isActive ? 'bg-marca-suave text-marca-oscuro' : 'text-tinta-2'}`}>
-                {n.texto}
-              </NavLink>
-            ))}
-          </nav>
-        )}
       </header>
       <main className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>

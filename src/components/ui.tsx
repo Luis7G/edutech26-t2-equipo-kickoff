@@ -1,8 +1,8 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, TextareaHTMLAttributes } from 'react'
 
 type VarianteBoton = 'primario' | 'secundario' | 'fantasma' | 'claro'
 
-export function Boton({ variante = 'primario', tamano = 'md', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: VarianteBoton; tamano?: 'md' | 'lg' }) {
+export function Boton({ variante = 'primario', tamano = 'md', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: VarianteBoton; tamano?: 'md' | 'lg'; ref?: Ref<HTMLButtonElement> }) {
   const estilos = {
     primario: 'bg-marca text-white shadow-[0_8px_20px_-8px_var(--color-marca)] hover:bg-marca-oscuro disabled:bg-tinta-3 disabled:shadow-none',
     secundario: 'bg-superficie text-tinta ring-1 ring-linea hover:ring-tinta-3 hover:bg-hundido/60',

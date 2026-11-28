@@ -11,13 +11,13 @@ describe('agruparIntereses', () => {
       ],
       ['8vo EGB', '9no EGB', '10mo EGB'],
     )
-    expect(filas.map((f) => f.curso)).toEqual(['8vo EGB', '9no EGB'])
-    expect(filas[0]).toEqual({ curso: '8vo EGB', total: 4, partes: [{ dimension: 'R', porcentaje: 25 }, { dimension: 'C', porcentaje: 75 }] })
-    expect(filas[1].partes).toEqual([{ dimension: 'S', porcentaje: 100 }])
+    expect(filas.map((f) => f.curso)).toEqual(['8vo EGB', '9no EGB', '10mo EGB'])
+    expect(filas[0]).toEqual({ curso: '8vo EGB', total: 4, partes: [{ dimension: 'R', total: 1, porcentaje: 25 }, { dimension: 'C', total: 3, porcentaje: 75 }] })
+    expect(filas[1].partes).toEqual([{ dimension: 'S', total: 1, porcentaje: 100 }])
   })
 
   it('ignora dimensiones desconocidas', () => {
     const filas = agruparIntereses([{ curso: '8vo EGB', dimension: 'X', total: 2 }, { curso: '8vo EGB', dimension: 'I', total: 2 }], ['8vo EGB'])
-    expect(filas[0].partes).toEqual([{ dimension: 'I', porcentaje: 100 }])
+    expect(filas[0].partes).toEqual([{ dimension: 'I', total: 2, porcentaje: 100 }])
   })
 })

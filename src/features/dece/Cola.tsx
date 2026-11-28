@@ -53,9 +53,9 @@ export function Cola() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-marca">Año lectivo {ANIO_ACTUAL}</p>
+          <p className="text-base font-semibold text-marca lg:text-lg">Año lectivo {ANIO_ACTUAL}</p>
           <Titulo nivel={1}>Casos para acompañar</Titulo>
-          <p className="text-tinta-2">Primero los estudiantes con señales para conversar; luego los informes por revisar.</p>
+          <p className="text-tinta-2">La lista muestra primero los casos con señales para conversar, seguidos de los informes por revisar.</p>
         </div>
         <div className="w-full max-w-sm">
           <Campo type="search" placeholder="Buscar por nombre o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar caso" />
@@ -80,7 +80,7 @@ export function Cola() {
           <ul className="divide-y divide-linea">
             {visibles.map((f) => (
               <li key={f.id}>
-                <Link to={`/dece/${f.estudiante_codigo}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-hundido/60 sm:grid-cols-[auto_1fr_8rem_auto] lg:px-7">
+                <Link to={`/dece/${f.estudiante_codigo}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-hundido/60 sm:grid-cols-[auto_1fr_minmax(0,12rem)_auto] lg:px-7">
                   <span className={`grid size-11 place-items-center rounded-full font-bold ${f.tiene_senales && f.estado !== 'aprobado' ? 'bg-alerta-suave text-alerta' : 'bg-marca-suave text-marca-oscuro'}`} aria-hidden>
                     {(f.estudiantes?.nombre_ficticio ?? '?').slice(0, 1)}
                   </span>
@@ -89,7 +89,7 @@ export function Cola() {
                     <span className="block text-sm text-tinta-3">{f.estudiante_codigo} · {f.estudiantes?.curso} {f.estudiantes?.paralelo}</span>
                   </span>
                   <span className="hidden sm:block">
-                    {f.estudiantes && f.estudiantes.necesidad_educativa !== 'ninguna' && <Etiqueta tono="aviso">NEE</Etiqueta>}
+                    {f.estudiantes && f.estudiantes.necesidad_educativa !== 'ninguna' && <Etiqueta tono="aviso">Necesidades educativas especiales</Etiqueta>}
                   </span>
                   <span className="flex flex-wrap justify-end gap-2">
                     {f.tiene_senales && f.estado !== 'aprobado' && <Etiqueta tono="alerta">Conversar pronto</Etiqueta>}

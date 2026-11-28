@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cargando, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
-import { COLOR_DIMENSION, EMOJI_DIMENSION } from '../cuestionario/colores'
+import { COLOR_DIMENSION } from '../cuestionario/colores'
 import { DIMENSIONES, ORDEN_DIMENSIONES, type Dimension } from '../cuestionario/items'
 import { ESTADO_UI } from './estados'
 import { ordenarCola, type ItemCola } from './ordenCola'
@@ -27,6 +27,7 @@ export function PanelDece() {
   const [resumen, setResumen] = useState<Resumen | null>(null)
   const [casos, setCasos] = useState<Caso[]>([])
   const [error, setError] = useState(false)
+  const [dimension, setDimension] = useState<Dimension | null>(null)
   const reducir = useReducedMotion()
 
   useEffect(() => {
@@ -54,8 +55,8 @@ export function PanelDece() {
   const prioridad = casos.filter((c) => c.estado !== 'aprobado').slice(0, 6)
 
   const indicadores = [
-    { valor: resumen.informes.con_senales, texto: 'casos con señales para conversar', tono: 'alerta' as const, a: '/dece/casos' },
-    { valor: resumen.informes.por_revisar, texto: 'informes esperan tu revisión', tono: 'marca' as const, a: '/dece/casos' },
+    { valor: resumen.informes.con_senales, texto: 'casos con señales para conversar', tono: 'alerta' as const },
+    { valor: resumen.informes.por_revisar, texto: 'informes esperan tu revisión', tono: 'marca' as const },
     { valor: resumen.informes.aprobados, texto: 'informes aprobados este año', tono: 'exito' as const },
     { valor: enSeguimiento, texto: 'estudiantes con asistencia menor al 85 %', tono: 'aviso' as const },
   ]
@@ -68,77 +69,73 @@ export function PanelDece() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-sm font-semibold text-marca">Año lectivo {resumen.anio_lectivo} · {resumen.total_estudiantes} estudiantes</p>
-          <Titulo nivel={1}>{saludo()}, equipo DECE</Titulo>
-          <p className="text-tinta-2">Esto es lo que necesita tu atención hoy.</p>
-        </div>
-        <Link to="/dece/casos" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-marca px-5 font-semibold text-white shadow-[0_8px_20px_-8px_var(--color-marca)] hover:bg-marca-oscuro">
-          Revisar casos <span aria-hidden>→</span>
-        </Link>
+      <header className="space-y-2">
+        <p className="text-base font-semibold text-marca lg:text-lg">Año lectivo {resumen.anio_lectivo} · {resumen.total_estudiantes} estudiantes</p>
+        <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">{saludo()}, equipo DECE</h1>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {indicadores.map((k, i) => {
-          const contenido = (
-            <motion.div
-              initial={reducir ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-full rounded-(--radius-tarjeta) bg-linear-to-br p-6 shadow-(--shadow-suave) ring-1 ring-linea/70 ${TONO[k.tono]}`}
-            >
-              <p className="text-5xl font-extrabold tabular-nums tracking-[-0.015em]">{k.valor}</p>
-              <p className="mt-2 font-medium text-tinta-2">{k.texto}</p>
-            </motion.div>
-          )
-          return k.a ? <Link key={k.texto} to={k.a} className="block transition hover:-translate-y-0.5">{contenido}</Link> : <div key={k.texto}>{contenido}</div>
-        })}
-      </div>
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {indicadores.map((k, i) => (
+          <motion.div key={k.texto}
+            initial={reducir ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.04, duration: 0.25 }}
+            className={`flex flex-col-reverse rounded-(--radius-tarjeta) bg-linear-to-br p-6 ring-1 ring-linea/70 ${TONO[k.tono]}`}
+          >
+            <dt className="mt-2 font-medium text-tinta-2">{k.texto}</dt>
+            <dd className="text-5xl font-extrabold tabular-nums tracking-tight">{k.valor}</dd>
+          </motion.div>
+        ))}
+      </dl>
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
         <Tarjeta className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <Titulo>Intereses predominantes por curso</Titulo>
-              <p className="text-sm text-tinta-2">Dimensión RIASEC principal de cada actividad registrada, de 8.º EGB a 3.º BGU.</p>
-            </div>
+          <div className="space-y-1">
+            <Titulo>Intereses predominantes por curso</Titulo>
+            <p className="text-sm text-tinta-2">Interés principal de cada actividad registrada en el modelo de Holland (RIASEC): Realista, Investigador, Artístico, Social, Emprendedor y Convencional.</p>
           </div>
-          <ul className="space-y-3">
-            {intereses.map((fila) => (
-              <li key={fila.curso} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-3 text-sm">
-                <span className="font-semibold">{fila.curso}</span>
-                <div className="flex h-7 overflow-hidden rounded-lg bg-hundido" role="img" aria-label={`${fila.curso}: ${fila.partes.map((p) => `${DIMENSIONES[p.dimension].nombre} ${p.porcentaje} %`).join(', ')}`}>
-                  {fila.partes.map((p) => (
-                    <motion.div
-                      key={p.dimension}
-                      title={`${DIMENSIONES[p.dimension].nombre}: ${p.porcentaje} %`}
-                      className="h-full first:rounded-l-lg last:rounded-r-lg"
-                      style={{ background: COLOR_DIMENSION[p.dimension] }}
-                      initial={reducir ? false : { width: 0 }}
-                      animate={{ width: `${p.porcentaje}%` }}
-                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                    />
-                  ))}
-                </div>
-                <span className="text-right tabular-nums text-tinta-3">{fila.total}</span>
-              </li>
-            ))}
-          </ul>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-linea pt-4 text-sm" aria-label="Leyenda">
-            {ORDEN_DIMENSIONES.map((d: Dimension) => (
-              <li key={d} className="flex items-center gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por interés">
+            {ORDEN_DIMENSIONES.map((d) => (
+              <button key={d} type="button" aria-pressed={dimension === d}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-linea px-3 text-sm font-semibold hover:bg-hundido aria-pressed:border-marca aria-pressed:bg-marca-suave aria-pressed:text-marca-oscuro"
+                onClick={() => setDimension(dimension === d ? null : d)}>
                 <span className="size-3 rounded-sm" style={{ background: COLOR_DIMENSION[d] }} aria-hidden />
-                <span aria-hidden>{EMOJI_DIMENSION[d]}</span> {DIMENSIONES[d].nombre}
-              </li>
+                {DIMENSIONES[d].nombre}
+              </button>
             ))}
+            <button type="button" aria-pressed={dimension === null} onClick={() => setDimension(null)}
+              className="min-h-11 rounded-lg border border-linea px-3 text-sm font-semibold hover:bg-hundido aria-pressed:border-marca aria-pressed:bg-marca-suave">
+              Ver todas
+            </button>
+          </div>
+          {intereses.length === 0 && <p className="text-sm text-tinta-2">Aún no hay actividades registradas.</p>}
+          <ul className="space-y-4" aria-label="Distribución por curso">
+            {intereses.map((fila) => {
+              const parte = fila.partes.find((p) => p.dimension === dimension)
+              const partes = dimension ? fila.partes.filter((p) => p.dimension === dimension) : fila.partes
+              return (
+                <li key={fila.curso} className="space-y-1.5 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="font-semibold">{fila.curso}</span>
+                    <span className="tabular-nums text-tinta-2">{dimension ? `${parte?.total ?? 0} de ${fila.total} actividades (${parte?.porcentaje ?? 0} %)` : `${fila.total} ${fila.total === 1 ? 'actividad' : 'actividades'}`}</span>
+                  </div>
+                  <div className="flex h-5 overflow-hidden rounded-md bg-hundido" role="img"
+                    aria-label={dimension ? `${DIMENSIONES[dimension].nombre}: ${parte?.porcentaje ?? 0} %` : partes.map((p) => `${DIMENSIONES[p.dimension].nombre}: ${p.porcentaje} %`).join(', ')}>
+                    {partes.map((p) => (
+                      <div key={p.dimension} title={`${DIMENSIONES[p.dimension].nombre}: ${p.total} (${p.porcentaje} %)`}
+                        style={{ width: `${p.total / fila.total * 100}%`, background: COLOR_DIMENSION[p.dimension] }} />
+                    ))}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </Tarjeta>
 
         <Tarjeta className="space-y-4">
           <div className="flex items-baseline justify-between">
             <Titulo>Prioridad de hoy</Titulo>
-            <Link to="/dece/casos" className="text-sm font-semibold text-marca hover:underline">Ver todos</Link>
+            <Link to="/dece/casos" className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-linea px-4 text-sm font-semibold text-marca-oscuro hover:bg-marca-suave">Ver todos</Link>
           </div>
           {prioridad.length === 0 ? (
             <p className="rounded-xl bg-hundido p-4 text-sm text-tinta-2">No hay informes pendientes. ¡Todo al día!</p>
@@ -166,31 +163,31 @@ export function PanelDece() {
       <Tarjeta className="space-y-5">
         <div>
           <Titulo>Panorama por curso</Titulo>
-          <p className="text-sm text-tinta-2">Participación en la actividad OVP de este año, rendimiento y asistencia, integrados desde el sistema académico.</p>
+          <p className="text-sm text-tinta-2">Compara la participación en Orientación Vocacional y Profesional (OVP), las notas y la asistencia de cada curso.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-xl text-sm">
             <thead>
-              <tr className="text-left text-xs font-bold uppercase tracking-wider text-tinta-3">
+              <tr className="text-left text-sm font-bold text-tinta-2">
                 <th className="py-2 pr-4">Curso</th>
-                <th className="py-2 pr-4">Actividad OVP {resumen.anio_lectivo}</th>
-                <th className="py-2 pr-4 text-right">Promedio</th>
-                <th className="py-2 pr-4 text-right">Asistencia &lt; 85 %</th>
-                <th className="py-2 text-right">Con NEE registrada</th>
+                <th className="py-2 pr-4">Actividad OVP {resumen.anio_lectivo} <span className="block font-normal">(estudiantes que la completaron)</span></th>
+                <th className="py-2 pr-4 text-right">Promedio (sobre 10)</th>
+                <th className="py-2 pr-4 text-right">Asistencia (menor a 85 %)</th>
+                <th className="py-2 text-right">NEE (necesidades educativas especiales)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-linea">
               {resumen.por_curso.map((c) => {
-                const pct = Math.round((c.evaluados_anio / c.estudiantes) * 100)
+                const pct = c.estudiantes ? Math.round((c.evaluados_anio / c.estudiantes) * 100) : 0
                 return (
                   <tr key={c.curso}>
                     <td className="py-3 pr-4 font-semibold">{c.curso}</td>
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-3">
-                        <div className="h-2.5 w-40 overflow-hidden rounded-full bg-hundido" role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Participación ${c.curso}`}>
-                          <div className="h-full rounded-full bg-marca" style={{ width: `${Math.max(pct, 2)}%` }} />
+                        <div className="h-2.5 w-24 shrink-0 overflow-hidden rounded-full bg-hundido" role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Participación ${c.curso}`}>
+                          <div className="h-full rounded-full bg-marca" style={{ width: `${pct}%` }} />
                         </div>
-                        <span className="tabular-nums text-tinta-2">{c.evaluados_anio}/{c.estudiantes}</span>
+                        <span className="tabular-nums text-tinta-2">{c.evaluados_anio} de {c.estudiantes} estudiantes</span>
                       </div>
                     </td>
                     <td className={`py-3 pr-4 text-right tabular-nums ${c.promedio_general < 7 ? 'font-bold text-alerta' : ''}`}>{c.promedio_general.toFixed(2)}</td>
