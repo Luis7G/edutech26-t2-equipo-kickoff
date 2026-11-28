@@ -126,7 +126,7 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
           </div>
         )}
       </details>
-      <VideoCarrera key={video ?? 'cerrado'} carrera={video} onCambiar={setVideo} onCerrar={() => setVideo(null)} />
+      <VideoCarrera carrera={video} onCambiar={setVideo} onCerrar={() => setVideo(null)} />
     </>
   )
 }
