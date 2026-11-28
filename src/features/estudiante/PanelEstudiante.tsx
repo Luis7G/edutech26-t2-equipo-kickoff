@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { leerContenido, type ContenidoInforme } from '../../types/informe'
 import { Cuestionario } from '../cuestionario/Cuestionario'
 import { Resultado } from '../cuestionario/Resultado'
+import { claveProgreso } from '../cuestionario/progreso'
 import type { Respuestas } from '../cuestionario/puntaje'
 import { Trayectoria, type EvaluacionResumen } from '../perfil/Trayectoria'
 
@@ -47,7 +48,7 @@ export function PanelEstudiante({ codigo }: { codigo: string }) {
   if (!datos) return <Cargando />
 
   const actual = [...datos.evaluaciones].reverse().find((e) => e.anio_lectivo === ANIO_ACTUAL)
-  if (!actual) return <Cuestionario onEnviar={guardar} />
+  if (!actual) return <Cuestionario clave={claveProgreso(codigo, ANIO_ACTUAL)} onEnviar={guardar} />
 
   return (
     <div className="space-y-6">
