@@ -219,12 +219,12 @@ test('F6: el docente registra una observación que llega al perfil del DECE', as
 })
 
 
-test('F6: el docente revisa, importa y exporta observaciones CSV', async ({ page }) => {
+test('F6: el docente revisa Excel e importa y exporta observaciones CSV', async ({ page }) => {
   const id = Date.now()
   const texto = `Observación desde CSV, prueba ${id}`
   const segundo = `Segunda observación CSV ${id}`
   const cabecera = 'codigo_estudiante,fecha,observacion\n'
-  const cargar = (contenido: string) => page.getByLabel('Archivo CSV').setInputFiles({
+  const cargar = (contenido: string) => page.getByLabel('Archivo de observaciones').setInputFiles({
     name: 'observaciones.csv', mimeType: 'text/csv', buffer: Buffer.from(contenido),
   })
 
@@ -234,8 +234,20 @@ test('F6: el docente revisa, importa y exporta observaciones CSV', async ({ page
     await expect(page.getByRole('link', { name: 'Observaciones', exact: true })).toHaveCount(0)
     await page.getByRole('link', { name: /^Importar observaciones/ }).click()
     await expect(page).toHaveURL('/docente/importar')
-    await page.getByRole('button', { name: 'Sincronizar con Google Drive / Sheets' }).click()
+    await page.getByRole('button', { name: 'Sincronizar con Google Drive' }).click()
     await expect(page.getByText('Disponible cuando tu institución conecte Google Workspace')).toBeVisible()
+
+    const selector = page.getByLabel('Archivo de observaciones')
+    const archivoExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    const abrirArchivo = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Seleccionar archivo' }).click()
+    await (await abrirArchivo).setFiles({
+      name: 'observaciones.xlsx', mimeType: archivoExcel,
+      buffer: await readFile(new URL('../../src/features/docente/__fixtures__/observaciones.xlsx', import.meta.url)),
+    })
+    await expect(selector).toHaveAttribute('accept', /\.xlsx/)
+    await expect(page.getByText('2 observaciones válidas')).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Vista previa de observaciones' }).getByText('Explicó el ejercicio al grupo.')).toBeVisible()
 
     const plantilla = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Descargar plantilla CSV' }).click()

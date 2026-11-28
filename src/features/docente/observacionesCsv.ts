@@ -1,14 +1,16 @@
-const COLUMNAS = ['codigo_estudiante', 'fecha', 'observacion'] as const
+export const COLUMNAS_OBSERVACIONES = ['codigo_estudiante', 'fecha', 'observacion'] as const
 
 export type FilaObservacion = { estudiante_codigo: string; fecha: string; texto: string }
-export type RevisionCsv = { filas: FilaObservacion[]; errores: { fila: number; mensaje: string }[] }
+export type RevisionObservaciones = { filas: FilaObservacion[]; errores: { fila: number; mensaje: string }[] }
 
 export function fechaEscolar() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' })
 }
 
+type FilaArchivo = { numero: number; celdas: string[] }
+
 function leerCsv(texto: string) {
-  const filas: { numero: number; celdas: string[] }[] = []
+  const filas: FilaArchivo[] = []
   let celdas: string[] = []
   let celda = ''
   let estado: 'abierta' | 'citada' | 'cerrada' = 'abierta'
@@ -61,20 +63,23 @@ function fechaValida(fecha: string) {
   return !Number.isNaN(valor.getTime()) && valor.toISOString().slice(0, 10) === fecha
 }
 
-export function validarObservacionesCsv(texto: string, codigos: ReadonlySet<string>, hoy: string): RevisionCsv {
+export function validarObservacionesCsv(texto: string, codigos: ReadonlySet<string>, hoy: string): RevisionObservaciones {
   const { filas, error } = leerCsv(texto)
-  const revision: RevisionCsv = { filas: [], errores: [] }
-  if (error) return { ...revision, errores: [error] }
+  return error ? { filas: [], errores: [error] } : validarFilasObservaciones(filas, codigos, hoy, ' Usa comillas para el texto que contiene comas.')
+}
+
+export function validarFilasObservaciones(filas: FilaArchivo[], codigos: ReadonlySet<string>, hoy: string, ayudaColumnas = ''): RevisionObservaciones {
+  const revision: RevisionObservaciones = { filas: [], errores: [] }
   const [cabecera, ...datos] = filas
-  if (cabecera?.celdas.length !== COLUMNAS.length || !COLUMNAS.every((columna, i) => cabecera.celdas[i].trim() === columna)) {
-    return { ...revision, errores: [{ fila: 1, mensaje: `La cabecera debe ser ${COLUMNAS.join(',')}.` }] }
+  if (cabecera?.celdas.length !== COLUMNAS_OBSERVACIONES.length || !COLUMNAS_OBSERVACIONES.every((columna, i) => cabecera.celdas[i].trim() === columna)) {
+    return { ...revision, errores: [{ fila: 1, mensaje: `La cabecera debe ser ${COLUMNAS_OBSERVACIONES.join(',')}.` }] }
   }
 
   for (const { numero, celdas } of datos) {
-    if (celdas.length === 1 && !celdas[0].trim()) continue
+    if (celdas.length <= 1 && !celdas[0]?.trim()) continue
     const problemas: string[] = []
-    if (celdas.length !== COLUMNAS.length) {
-      revision.errores.push({ fila: numero, mensaje: 'Esta fila debe tener tres columnas. Usa comillas para el texto que contiene comas.' })
+    if (celdas.length !== COLUMNAS_OBSERVACIONES.length) {
+      revision.errores.push({ fila: numero, mensaje: `Esta fila debe tener tres columnas.${ayudaColumnas}` })
       continue
     }
     const [codigo, fecha, observacion] = celdas.map((c) => c.trim())
@@ -101,7 +106,7 @@ function citar(valor: string) {
 
 export function crearObservacionesCsv(filas: FilaObservacion[]) {
   const datos = filas.map((fila) => [fila.estudiante_codigo, fila.fecha, fila.texto].map(citar).join(','))
-  return `\uFEFF${[COLUMNAS.join(','), ...datos].join('\r\n')}\r\n`
+  return `\uFEFF${[COLUMNAS_OBSERVACIONES.join(','), ...datos].join('\r\n')}\r\n`
 }
 
 export function descargarObservacionesCsv(nombre: string, filas: FilaObservacion[]) {

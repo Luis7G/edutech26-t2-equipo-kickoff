@@ -1,43 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EnlaceVolver } from '../../components/EnlaceVolver'
-import { Boton, Cargando, Tarjeta, Titulo } from '../../components/ui'
+import { Cargando } from '../../components/ui'
 import { leerTodas } from '../../lib/leerTodas'
 import { supabase } from '../../lib/supabase'
 import type { EstudianteDocente } from './filtrosDocente'
-import { GestionObservacionesCsv } from './GestionObservacionesCsv'
+import { GestionObservaciones } from './GestionObservaciones'
 import { RegistrarObservacion } from './RegistrarObservacion'
 import { VerObservaciones } from './VerObservaciones'
 
 const OPCIONES = {
   ver: { titulo: 'Ver observaciones', descripcion: 'Consulta, filtra y exporta las observaciones que has registrado.' },
   registrar: { titulo: 'Registrar una observación', descripcion: 'Elige a un estudiante y describe algo que observaste en clase.' },
-  importar: { titulo: 'Importar observaciones', descripcion: 'Carga varias observaciones desde un archivo de valores separados por comas (CSV).' },
+  importar: { titulo: 'Importar observaciones', descripcion: 'Carga varias observaciones desde un archivo CSV o Excel.' },
 } as const
 
 type Vista = keyof typeof OPCIONES
 type Datos = { docente: { nombre_ficticio: string; materia_principal: string }; estudiantes: EstudianteDocente[] }
-
-function ConexionDrive() {
-  const [mostrar, setMostrar] = useState(false)
-  return (
-    <Tarjeta className="space-y-4">
-      <Titulo>Google Drive y Sheets</Titulo>
-      <Boton type="button" variante="secundario" aria-expanded={mostrar} aria-controls="estado-google"
-        onClick={() => setMostrar(true)}>
-        <svg aria-hidden width="22" height="22" viewBox="0 0 24 24">
-          <path fill="#0F9D58" d="M8.4 2.5h7.2L7.2 17.1H0z" />
-          <path fill="#F4B400" d="M15.6 2.5 24 17.1h-7.2L8.4 2.5z" />
-          <path fill="#4285F4" d="M7.2 17.1H24l-3.6 6.2H3.6z" />
-        </svg>
-        Sincronizar con Google Drive / Sheets
-      </Boton>
-      <div id="estado-google" role="status" className={mostrar ? 'rounded-xl bg-marca-suave p-3 text-marca-oscuro' : ''}>
-        {mostrar && 'Disponible cuando tu institución conecte Google Workspace'}
-      </div>
-    </Tarjeta>
-  )
-}
 
 export function PanelDocente({ docenteCodigo, vista }: { docenteCodigo: string; vista?: Vista }) {
   const [datos, setDatos] = useState<Datos | null>(null)
@@ -95,10 +74,7 @@ export function PanelDocente({ docenteCodigo, vista }: { docenteCodigo: string; 
       {vista === 'ver' && <VerObservaciones docenteCodigo={docenteCodigo} estudiantes={estudiantes} />}
       {vista === 'registrar' && <RegistrarObservacion docenteCodigo={docenteCodigo} estudiantes={estudiantes} />}
       {vista === 'importar' && (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <GestionObservacionesCsv docenteCodigo={docenteCodigo} nombrePor={new Map(estudiantes.map((e) => [e.codigo, e.nombre_ficticio]))} />
-          <ConexionDrive />
-        </div>
+        <GestionObservaciones docenteCodigo={docenteCodigo} nombrePor={new Map(estudiantes.map((e) => [e.codigo, e.nombre_ficticio]))} />
       )}
     </div>
   )

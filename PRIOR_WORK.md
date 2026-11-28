@@ -37,3 +37,4 @@ No se usaron plantillas de n8n ni boilerplates de terceros, salvo la plantilla o
 | Plus Jakarta Sans (`@fontsource-variable`) | Tokotype vía Fontsource | SIL Open Font License 1.1 | Tipografía |
 | Fotografías de aula en Colombia (`public/img/aula.jpg`, `public/img/escaleras.jpg`) | Peace Corps, vía rawpixel / Openverse | CC0 (dominio público) | Imágenes del inicio de sesión y del portal del estudiante |
 | Skill `motion-design` de LottieFiles | GitHub `LottieFiles/motion-design-skill` | MIT | Guía de principios de animación para los agentes de IA; no se incluye en el código |
+| `read-excel-file` | [Repositorio de Catamphetamine](https://github.com/catamphetamine/read-excel-file) | MIT | Lectura de archivos Excel (.xlsx) para importar observaciones docentes |
