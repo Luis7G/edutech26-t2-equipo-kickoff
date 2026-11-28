@@ -1,0 +1,13 @@
+{
+  "type": "INSERT",
+  "table": "evaluaciones",
+  "schema": "public",
+  "record": {
+    "id": "00000000-0000-0000-0000-000000000014",
+    "estudiante_codigo": "EST-014",
+    "anio_lectivo": "2025-2026",
+    "puntajes": { "R": 44, "I": 78, "A": 61, "S": 83, "E": 50, "C": 33 },
+    "codigo": "SIA"
+  },
+  "old_record": null
+}

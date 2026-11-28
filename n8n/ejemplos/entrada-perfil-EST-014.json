@@ -1,0 +1,768 @@
+{
+ "_nota": "Datos 100% sintéticos del dataset oficial de la hackathon (CC0) para EST-014. Evaluación y observaciones son de ejemplo, generadas para la demo.",
+ "estudiante": {
+  "codigo": "EST-014",
+  "nombre_ficticio": "Luciana Vásconez Guerrero",
+  "curso": "8vo EGB",
+  "paralelo": "A",
+  "anio_nacimiento": "2013",
+  "genero": "F",
+  "necesidad_educativa": "ninguna",
+  "beca_porcentaje": "0",
+  "representante_codigo": "REP-012",
+  "fecha_ingreso": "2025-09-01"
+ },
+ "evaluacion": {
+  "id": "00000000-0000-0000-0000-000000000014",
+  "estudiante_codigo": "EST-014",
+  "anio_lectivo": "2025-2026",
+  "puntajes": {
+   "R": 44,
+   "I": 78,
+   "A": 61,
+   "S": 83,
+   "E": 50,
+   "C": 33
+  },
+  "codigo": "SIA"
+ },
+ "notas": [
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Matemática",
+   "nota": "8.69"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Matemática",
+   "nota": "9.04"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Matemática",
+   "nota": "7.92"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Matemática",
+   "nota": "8.74"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Matemática",
+   "nota": "8.48"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Matemática",
+   "nota": "8.25"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Lengua y Literatura",
+   "nota": "9.46"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Lengua y Literatura",
+   "nota": "9.09"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Lengua y Literatura",
+   "nota": "9.8"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Lengua y Literatura",
+   "nota": "8.56"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Lengua y Literatura",
+   "nota": "8.84"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Lengua y Literatura",
+   "nota": "10"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Ciencias Naturales",
+   "nota": "9.85"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Ciencias Naturales",
+   "nota": "8.91"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Ciencias Naturales",
+   "nota": "8.58"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Ciencias Naturales",
+   "nota": "8.93"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Ciencias Naturales",
+   "nota": "8.02"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Ciencias Naturales",
+   "nota": "9.02"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Estudios Sociales",
+   "nota": "8.38"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Estudios Sociales",
+   "nota": "9.12"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Estudios Sociales",
+   "nota": "9.61"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Estudios Sociales",
+   "nota": "8.14"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Estudios Sociales",
+   "nota": "9.57"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Estudios Sociales",
+   "nota": "9.5"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Inglés",
+   "nota": "8.69"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Inglés",
+   "nota": "8.34"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Inglés",
+   "nota": "9.38"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Inglés",
+   "nota": "8.25"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Inglés",
+   "nota": "10"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Inglés",
+   "nota": "9.34"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Educación Física",
+   "nota": "10"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Educación Física",
+   "nota": "9.82"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Educación Física",
+   "nota": "9.53"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Educación Física",
+   "nota": "8.15"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Educación Física",
+   "nota": "8.69"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Educación Física",
+   "nota": "10"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "1",
+   "materia": "Educación Cultural y Artística",
+   "nota": "9.32"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "2",
+   "materia": "Educación Cultural y Artística",
+   "nota": "7.81"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "1",
+   "parcial": "3",
+   "materia": "Educación Cultural y Artística",
+   "nota": "9.27"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "1",
+   "materia": "Educación Cultural y Artística",
+   "nota": "9.41"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "2",
+   "materia": "Educación Cultural y Artística",
+   "nota": "8.22"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "anio_lectivo": "2025-2026",
+   "quimestre": "2",
+   "parcial": "3",
+   "materia": "Educación Cultural y Artística",
+   "nota": "8.11"
+  }
+ ],
+ "asistencia": [
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-01",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-02",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-03",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-04",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-05",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-08",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-09",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-10",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-11",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-12",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-15",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-16",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-17",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-18",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-19",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-22",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-23",
+   "estado": "atraso"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-24",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-25",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-26",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-29",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-09-30",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-01",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-02",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-03",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-06",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-07",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-08",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-09",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-13",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-14",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-15",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-16",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-17",
+   "estado": "falta_injustificada"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-20",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-21",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-22",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-23",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-24",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-27",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-28",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-29",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-30",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-10-31",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-05",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-06",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-07",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-10",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-11",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-12",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-13",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-14",
+   "estado": "falta_justificada"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-17",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-18",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-19",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-20",
+   "estado": "atraso"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-21",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-24",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-25",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-26",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-27",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-11-28",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-01",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-02",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-03",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-04",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-05",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-08",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-09",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-10",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-11",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-12",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-15",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-16",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-17",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-18",
+   "estado": "presente"
+  },
+  {
+   "codigo_estudiante": "EST-014",
+   "fecha": "2025-12-19",
+   "estado": "presente"
+  }
+ ],
+ "observaciones": [
+  {
+   "estudiante_codigo": "EST-014",
+   "docente_codigo": "DOC-03",
+   "fecha": "2025-11-14",
+   "texto": "Participa con entusiasmo en exposiciones grupales y ayuda a compañeros."
+  },
+  {
+   "estudiante_codigo": "EST-014",
+   "docente_codigo": "DOC-01",
+   "fecha": "2025-12-05",
+   "texto": "Entrega tareas de Matemática incompletas en las últimas semanas."
+  }
+ ]
+}

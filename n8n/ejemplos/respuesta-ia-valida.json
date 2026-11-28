@@ -1,0 +1,26 @@
+{
+  "fortalezas": [
+    "Interés alto por actividades de ayuda y trabajo con personas (Social 83).",
+    "Curiosidad por investigar y resolver preguntas (Investigador 78).",
+    "Rendimiento sostenido en todas las materias, con promedios sobre 8,5."
+  ],
+  "areas_para_explorar": [
+    "Áreas que combinan servicio a otras personas e investigación, como ciencias de la salud, educación o ciencias sociales.",
+    "Actividades creativas aplicadas, por su interés Artístico moderado (61)."
+  ],
+  "foda": {
+    "fortalezas": ["Asistencia de 97,4 %.", "Participación activa en exposiciones grupales."],
+    "oportunidades": ["Clubes o proyectos escolares de servicio comunitario.", "Ferias de ciencias del colegio."],
+    "debilidades": ["Tareas de Matemática incompletas en las últimas semanas, según observación docente."],
+    "amenazas": ["Que la baja reciente en entregas de Matemática afecte su confianza en áreas de investigación."]
+  },
+  "preguntas_sesion": [
+    "¿Qué actividades con otras personas disfrutas más dentro y fuera del colegio?",
+    "¿Qué temas te dan curiosidad investigar por tu cuenta?",
+    "¿Qué ha cambiado en las últimas semanas con las tareas de Matemática?"
+  ],
+  "senales_para_conversar": [
+    { "texto": "Entregas incompletas recientes en Matemática pese a un promedio de 8,52; conviene preguntar a qué se debe.", "evidencias": ["E16", "E7"] }
+  ],
+  "evidencias_usadas": ["E2", "E4", "E7", "E14", "E15", "E16"]
+}
