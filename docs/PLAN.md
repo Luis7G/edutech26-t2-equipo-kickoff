@@ -1,47 +1,64 @@
 # Plan de producto y trabajo
 
+## Track
+
+**T2 · Infraestructura y mejora de sistemas educativos estudiantiles.** OVP Digital es un sistema que el estudiante usa durante toda su trayectoria escolar: un portafolio vocacional digital que integra actividades OVP, datos académicos y observaciones docentes, con analítica para el DECE.
+
 ## Hipótesis de producto
 
-Si el DECE dispone de resultados y observaciones organizados en una trayectoria clara, puede reducir trabajo repetitivo y dedicar más tiempo a conversar con cada estudiante. Esta es una hipótesis por validar con usuarios; no se presenta como resultado medido.
+Si el DECE recibe el perfil de cada estudiante ya integrado y un borrador de informe con su evidencia, puede atender OVP en todos los niveles y dedicar su tiempo a la conversación individual. Es una hipótesis por validar; no se presenta como resultado medido.
 
-## Fases
+## Alcance de la demo
 
-| Fase | Trabajo | Criterio de salida |
+**Debe tener (checkpoint 2, sábado 12:30):**
+1. Inicio de sesión con dos roles: estudiante y DECE.
+2. Cuestionario de intereses RIASEC con ítems originales y puntaje automático.
+3. Perfil del estudiante con resultados, notas, asistencia y observaciones docentes del dataset.
+4. Workflow n8n que genera el borrador de informe con IA y lo valida.
+5. Panel DECE: cola de casos, perfil, edición y aprobación del informe.
+
+**Si alcanza el tiempo:**
+- Trayectoria 8.º → 10.º con historial OVP sintético (gráfico por año).
+- Registro de observaciones docentes desde la interfaz.
+- Resumen para la familia.
+
+**Fuera del alcance:**
+- Funcionamiento sin conexión (PWA). Queda como siguiente paso.
+- Diagnóstico clínico, decisiones automáticas de carrera, integración real con Runachay.
+
+## Cronograma del sábado 28
+
+| Hora | Trabajo | Salida |
 |---|---|---|
-| 1. Validación | Entrevistar al menos a una persona usuaria; mapear pasos, fricciones y datos disponibles. | Hallazgos anonimizados, problema concreto y track confirmado. |
-| 2. Diseño | Dibujar el flujo estudiante → evidencias → perfil → revisión DECE. Definir roles y datos mínimos. | Prototipo de flujo y alcance acordado. |
-| 3. Demo mínima | Registrar datos ficticios, completar una actividad OVP y mostrar resultados explicables. | Recorrido ejecutable de punta a punta con instrucciones reproducibles. |
-| 4. Automatización | Añadir un workflow n8n acotado para generar o distribuir un borrador con datos de prueba. | JSON exportado en `n8n/`, entradas/salidas documentadas y revisión humana. |
-| 5. Preparación | Verificar demo, documentación, privacidad, pitch y entrega. | README actualizado, demo ensayada y declaraciones completas. |
+| 02:30 – 04:00 | Documentación, especificación y ADR | Docs corregidos y commits por integrante |
+| 04:00 – 07:30 | Base de la app, esquema Supabase, cuestionario y puntaje con pruebas | Estudiante responde y ve resultados |
+| 07:30 – 10:00 | Workflow n8n con IA y panel DECE | Borrador generado y aprobable |
+| 10:00 – 12:00 | Despliegue, prueba E2E, diagrama, mentoría 2 | Demo en URL pública |
+| 12:30 | **Checkpoint 2** | Demo ejecutable de punta a punta |
+| 12:30 – 13:45 | README de ejecución, pitch.pdf, video de respaldo, ensayo | Entrega lista |
+| antes de 14:00 | Tag `entrega` y formulario (lo hace una persona del equipo) | Entrega |
 
-## Orden de prioridades para el hackathon
+## Roles
 
-1. Evidencia real del problema y usuario específico, sin incluir nombres ni datos sensibles.
-2. Una función central que opere en vivo, aunque el alcance sea pequeño.
-3. Resultado transparente y editable por el DECE.
-4. Persistencia local o comportamiento comprensible ante pérdida de conexión.
-5. Automatización n8n demostrable y exportada.
-6. Pulido visual, exportación de informes y funciones secundarias.
+| Rol | Responsable |
+|---|---|
+| Producto y planificación | Catalina |
+| Investigación y evidencia | Mau |
+| Construcción (app, datos, despliegue) | Joel |
+| Automatización, IA y pitch | Fernando |
 
-## Riesgos y decisiones pendientes
+## Orden de prioridades
 
-- **Usuario y proceso:** validar si el primer usuario de demo será DECE, estudiante o ambos.
-- **Track:** T1 es la propuesta inicial porque el foco es el acompañamiento del estudiante; confirmar que coincide con la inscripción.
-- **Instrumentos:** usar solo preguntas originales o instrumentos cuya licencia esté verificada. No copiar pruebas propietarias.
-- **Alcance:** escoger una actividad mínima antes de construir. No prometer perfil longitudinal completo si la demo no lo soporta.
-- **Offline:** decidir qué se guarda en el dispositivo y cómo se resuelven conflictos de sincronización; evitar almacenar datos identificables en equipos compartidos.
-- **IA:** especificar proveedor y flujo únicamente si se implementa; no bloquear el uso básico si no hay conexión.
+1. El flujo principal funciona en vivo de punta a punta.
+2. Problema y usuario sustentados con evidencia real.
+3. n8n e IA resuelven el informe, con límites y manejo de fallas explicados.
+4. Repositorio legible, con instrucciones de ejecución y commits de todos.
+5. Pulido visual y funciones secundarias.
 
-## Plantilla para registrar entrevistas
+## Riesgos
 
-- Código de participante (sin nombre):
-- Rol general:
-- Fecha:
-- Pasos actuales del proceso:
-- Fricción observada o relatada:
-- Evidencia textual breve, anonimizada:
-- Necesidad prioritaria:
-- Qué queda fuera:
-- Consentimiento para usar hallazgos anonimizados:
-
-No rellenar con datos supuestos. Guardar solo información mínima y anonimizada.
+- **Tiempo:** si a las 10:00 el workflow n8n no funciona, la demo muestra el perfil y el puntaje, y el borrador se declara como parte pendiente.
+- **IA:** respuesta inválida o caída del proveedor. Mitigación: validación del JSON, reintento y estado "redacción manual" (implementado y probado). Modelo final: `gpt-4o-mini` con créditos de n8n.
+- **Datos sensibles:** el dataset incluye necesidades educativas ficticias. La IA no infiere condiciones nuevas; solo usa la registrada para sugerir ajustes en la sesión.
+- **Instrumento:** usar solo ítems originales; no copiar tests propietarios.
+- **Evidencia:** el relato DECE-01 es indirecto hasta confirmarlo.
