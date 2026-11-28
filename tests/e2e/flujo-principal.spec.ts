@@ -9,13 +9,22 @@ const limpiar = async () => { await admin.from('evaluaciones').delete().eq('estu
 test.beforeAll(limpiar)
 test.afterAll(limpiar)
 
-async function entrarComo(page: Page, boton: RegExp) {
+const CUENTAS = {
+  estudiante: ['est014@demo.ovp', 'demo-est-2026'],
+  dece: ['dece@demo.ovp', 'demo-dece-2026'],
+  docente: ['docente@demo.ovp', 'demo-doc-2026'],
+} as const
+
+async function entrarComo(page: Page, rol: keyof typeof CUENTAS) {
+  const [email, clave] = CUENTAS[rol]
   await page.goto('/')
-  await page.getByRole('button', { name: boton }).click()
+  await page.getByPlaceholder('nombre@colegio.edu.ec').fill(email)
+  await page.locator('input[type="password"]').fill(clave)
+  await page.getByRole('button', { name: 'Ingresar' }).click()
 }
 
 test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador para el DECE', async ({ page, browser }) => {
-  await entrarComo(page, /Estudiante EST-014/)
+  await entrarComo(page, 'estudiante')
   await expect(page.getByRole('heading', { name: '¿Qué te gusta hacer?' })).toBeVisible()
 
   // F2: no se puede enviar incompleto.
@@ -29,10 +38,13 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
 
   // F5: el DECE ve el caso y, cuando n8n termina, el borrador de IA con evidencia.
   const dece = await browser.newPage()
-  await entrarComo(dece, /Profesional del DECE/)
+  await entrarComo(dece, 'dece')
+  await expect(dece.getByRole('heading', { name: /equipo DECE/ })).toBeVisible()
+  await dece.getByRole('link', { name: 'Revisar casos' }).click()
   await expect(dece.getByRole('heading', { name: 'Casos para acompañar' })).toBeVisible()
   await dece.getByRole('link', { name: new RegExp(CODIGO) }).click()
-  await expect(dece.getByText(/Borrador de IA · gpt-4o-mini/)).toBeVisible({ timeout: 90_000 })
+  await expect(dece.getByText(/Propuesta generada con IA/)).toBeVisible({ timeout: 90_000 })
+  await dece.getByRole('tab', { name: 'Fortalezas y áreas' }).click()
   await expect(dece.getByRole('heading', { name: 'Áreas para explorar' })).toBeVisible()
 
   // F5: aprobar y que el estudiante lo vea.
@@ -44,8 +56,22 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
 })
 
 test('F3: un código inexistente muestra un mensaje claro', async ({ page }) => {
-  await entrarComo(page, /Profesional del DECE/)
-  await expect(page.getByRole('heading', { name: 'Casos para acompañar' })).toBeVisible()
+  await entrarComo(page, 'dece')
+  await expect(page.getByRole('heading', { name: /equipo DECE/ })).toBeVisible()
   await page.goto('/dece/EST-999')
   await expect(page.getByText('No existe un estudiante con el código EST-999.')).toBeVisible()
+})
+
+test('F6: el docente registra una observación que llega al perfil del DECE', async ({ page }) => {
+  const texto = `Destacó en la resolución de problemas en grupo (${Date.now()})`
+  await entrarComo(page, 'docente')
+  await expect(page.getByRole('heading', { name: /Hola, Paula/ })).toBeVisible()
+  await page.getByRole('tab', { name: '8vo EGB' }).click()
+  await page.getByRole('button', { name: /Luciana Vásconez Guerrero/ }).click()
+  await page.getByPlaceholder('Describe una conducta concreta que viste en clase.').fill(texto)
+  await page.getByRole('button', { name: 'Registrar observación' }).click()
+  await expect(page.getByText(/Observación registrada/)).toBeVisible()
+  const { data } = await admin.from('observaciones').select('id').eq('texto', texto).single()
+  expect(data?.id).toBeTruthy()
+  await admin.from('observaciones').delete().eq('id', data!.id)
 })

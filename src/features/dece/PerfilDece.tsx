@@ -90,13 +90,14 @@ export function PerfilDece() {
 
   const { perfil } = estado
   const { estudiante, fuentes, informe } = perfil
+  const promedioGeneral = fuentes.promedios.length ? fuentes.promedios.reduce((x, p) => x + p.promedio, 0) / fuentes.promedios.length : null
 
   return (
     <div className="space-y-6">
       <Link to="/dece" className="text-sm text-acento hover:underline">← Casos</Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="font-mono text-sm text-tinta-2">{estudiante.codigo} · {estudiante.curso} {estudiante.paralelo}</p>
+          <p className="text-sm font-semibold text-marca">{estudiante.codigo} · {estudiante.curso} {estudiante.paralelo}</p>
           <Titulo nivel={1}>{estudiante.nombre_ficticio}</Titulo>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -105,8 +106,22 @@ export function PerfilDece() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
-        <div className="space-y-6">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { t: 'Asistencia', v: fuentes.asistencia_pct === null ? '—' : `${fuentes.asistencia_pct} %`, alerta: fuentes.asistencia_pct !== null && fuentes.asistencia_pct < 85 },
+          { t: 'Promedio general', v: promedioGeneral === null ? '—' : promedioGeneral.toFixed(2), alerta: promedioGeneral !== null && promedioGeneral < 7 },
+          { t: 'Intereses actuales', v: perfil.evaluaciones.at(-1)?.codigo_riasec ?? 'Sin actividad', alerta: false },
+          { t: 'Observaciones docentes', v: String(perfil.observaciones.length), alerta: false },
+        ].map((k) => (
+          <div key={k.t} className={`rounded-2xl p-4 ring-1 ${k.alerta ? 'bg-alerta-suave ring-alerta/20' : 'bg-superficie ring-linea/70'}`}>
+            <dt className="text-xs font-bold uppercase tracking-wider text-tinta-3">{k.t}</dt>
+            <dd className={`mt-1 text-2xl font-extrabold tabular-nums ${k.alerta ? 'text-alerta' : ''}`}>{k.v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
+        <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <Tarjeta className="space-y-3">
             <Titulo>Trayectoria RIASEC</Titulo>
             <Trayectoria evaluaciones={perfil.evaluaciones} />
