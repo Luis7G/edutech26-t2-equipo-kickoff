@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../../lib/supabase'
 
-export type Perfil = { rol: 'estudiante' | 'dece'; estudiante_codigo: string | null }
+export type Perfil = { rol: 'estudiante' | 'dece' | 'docente'; estudiante_codigo: string | null; docente_codigo: string | null; email: string }
 
 type EstadoSesion =
   | { estado: 'cargando' }
@@ -14,10 +14,10 @@ const Contexto = createContext<EstadoSesion>({ estado: 'cargando' })
 /** Devuelve null si la consulta falla por red: así no se expulsa a un usuario con sesión válida. */
 async function cargarPerfil(sesion: Session | null): Promise<EstadoSesion | null> {
   if (!sesion) return { estado: 'anonimo' }
-  const { data, error } = await supabase.from('perfiles').select('rol, estudiante_codigo').eq('user_id', sesion.user.id).maybeSingle()
+  const { data, error } = await supabase.from('perfiles').select('rol, estudiante_codigo, docente_codigo').eq('user_id', sesion.user.id).maybeSingle()
   if (error) return null
   if (!data) return { estado: 'anonimo' }
-  return { estado: 'activo', sesion, perfil: data as Perfil }
+  return { estado: 'activo', sesion, perfil: { ...data, email: sesion.user.email ?? '' } as Perfil }
 }
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {

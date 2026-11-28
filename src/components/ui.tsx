@@ -23,9 +23,9 @@ export function Tarjeta({ children, className = '' }: { children: ReactNode; cla
 }
 
 export function Titulo({ children, nivel = 2, className = '' }: { children: ReactNode; nivel?: 1 | 2 | 3; className?: string }) {
-  if (nivel === 1) return <h1 className={`text-3xl font-extrabold tracking-tight text-tinta text-balance lg:text-4xl ${className}`}>{children}</h1>
+  if (nivel === 1) return <h1 className={`text-3xl font-extrabold tracking-[-0.015em] text-tinta text-balance lg:text-4xl ${className}`}>{children}</h1>
   if (nivel === 3) return <h3 className={`text-sm font-bold text-tinta ${className}`}>{children}</h3>
-  return <h2 className={`text-lg font-bold tracking-tight text-tinta ${className}`}>{children}</h2>
+  return <h2 className={`text-lg font-bold tracking-[-0.015em] text-tinta ${className}`}>{children}</h2>
 }
 
 const TONOS = {
