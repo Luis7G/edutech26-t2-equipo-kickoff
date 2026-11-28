@@ -98,6 +98,23 @@ Credenciales (dentro de n8n, nunca en el JSON): Supabase API (`service_role`), H
 - **¿Quién decide?** El DECE. El estudiante solo ve lo aprobado.
 - **¿Por qué las mismas 36 actividades cada año?** Para que la trayectoria sea comparable; se aplica una vez al año. Siguiente paso: banco de variantes por curso redactadas con ayuda de IA y revisadas por el DECE.
 
-## 6. Glosario
+## 6. Cálculos sin IA (fórmulas)
+
+Todos se calculan con reglas fijas, en la base de datos o en la app, y tienen pruebas automáticas.
+
+| Cálculo | Fórmula | Dónde |
+|---|---|---|
+| Puntaje de una dimensión RIASEC | (suma de sus 6 respuestas − 6) ÷ 18 × 100, redondeado al entero. Cada respuesta vale de 1 a 4, así que la suma va de 6 a 24 | `puntaje.ts` y trigger `normalizar_evaluacion` |
+| Código RIASEC | Las 3 dimensiones con mayor puntaje, de mayor a menor. En empate se usa el orden fijo R, I, A, S, E, C | Igual |
+| Porcentaje de asistencia | (días presente + días atraso) ÷ días registrados × 100, con un decimal | `metricas.ts`, `perfil_para_informe`, `resumen_dece` |
+| Promedio por materia | Media de las notas parciales del año lectivo, con dos decimales (escala de 0 a 10) | `metricas.ts`, `perfil_para_informe` |
+| Promedio general | Media de los promedios por materia | Perfil del DECE |
+| Asistencia baja | Asistencia menor a 85 % | Panel y perfil del DECE |
+| Materia en riesgo | Promedio menor a 7 (nota mínima de aprobación del dataset) | Perfil y notas |
+| Participación por curso | Estudiantes con actividad del año ÷ estudiantes del curso | Panorama por curso |
+| Intereses por curso | Actividades cuya dimensión principal es X ÷ actividades del curso × 100 | `resumen.ts` |
+| Orden de la cola del DECE | 1) propuestas con señales, 2) propuestas sin señales, 3) redacción manual, 4) procesando, 5) aprobados; dentro de cada grupo, lo más reciente primero | `ordenCola.ts` |
+
+## 7. Glosario
 
 RIASEC (Holland): Realista, Investigador, Artístico, Social, Emprendedor, Convencional · DECE: Departamento de Consejería Estudiantil · NEE: necesidades educativas especiales · RLS: reglas de acceso por fila · Trigger: acción automática de la base · RPC: función de la base que la app llama · Webhook: dirección que arranca el workflow · `pg_net`: extensión que permite a la base hacer ese llamado.
