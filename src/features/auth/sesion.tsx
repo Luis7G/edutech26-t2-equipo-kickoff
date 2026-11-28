@@ -11,9 +11,11 @@ type EstadoSesion =
 
 const Contexto = createContext<EstadoSesion>({ estado: 'cargando' })
 
-async function cargarPerfil(sesion: Session | null): Promise<EstadoSesion> {
+/** Devuelve null si la consulta falla por red: así no se expulsa a un usuario con sesión válida. */
+async function cargarPerfil(sesion: Session | null): Promise<EstadoSesion | null> {
   if (!sesion) return { estado: 'anonimo' }
-  const { data } = await supabase.from('perfiles').select('rol, estudiante_codigo').eq('user_id', sesion.user.id).single()
+  const { data, error } = await supabase.from('perfiles').select('rol, estudiante_codigo').eq('user_id', sesion.user.id).maybeSingle()
+  if (error) return null
   if (!data) return { estado: 'anonimo' }
   return { estado: 'activo', sesion, perfil: data as Perfil }
 }
@@ -23,10 +25,27 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let vigente = true
-    supabase.auth.getSession().then(({ data }) => cargarPerfil(data.session)).then((e) => vigente && setEstado(e))
-    const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => {
+    let ultimoPedido = 0
+    let usuarioActual: string | null = null
+
+    function aplicar(sesion: Session | null) {
+      const pedido = ++ultimoPedido
+      usuarioActual = sesion?.user.id ?? null
+      cargarPerfil(sesion).then((e) => {
+        // Ignora respuestas viejas (por ejemplo, cerrar sesión y entrar con otro usuario rápido).
+        if (!vigente || pedido !== ultimoPedido) return
+        if (e) setEstado(e)
+        else setEstado((previo) => (previo.estado === 'cargando' ? { estado: 'anonimo' } : previo))
+      })
+    }
+
+    supabase.auth.getSession().then(({ data }) => aplicar(data.session))
+    const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
+      // Renovar el token no cambia el usuario: no hace falta recargar el perfil.
+      if (evento === 'TOKEN_REFRESHED' && sesion?.user.id === usuarioActual) return
+      if (evento === 'INITIAL_SESSION') return
       // Diferido: no llamar a Supabase dentro del callback de auth.
-      setTimeout(() => cargarPerfil(sesion).then((e) => vigente && setEstado(e)), 0)
+      setTimeout(() => aplicar(sesion), 0)
     })
     return () => {
       vigente = false

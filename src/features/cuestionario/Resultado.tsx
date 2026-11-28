@@ -1,9 +1,11 @@
 import { Barra, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { DIMENSIONES, ESCALA, ITEMS, ORDEN_DIMENSIONES, type Dimension } from './items'
-import type { Respuestas } from './puntaje'
+import { calcularPuntaje, type Respuestas } from './puntaje'
 
 export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<Dimension, number>; codigo: string; respuestas?: Respuestas }) {
   const ordenadas = [...ORDEN_DIMENSIONES].sort((a, b) => puntajes[b] - puntajes[a])
+  let hayEmpate = false
+  try { hayEmpate = respuestas ? calcularPuntaje(respuestas).hayEmpate : false } catch { hayEmpate = false }
   return (
     <Tarjeta className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -19,6 +21,11 @@ export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<D
           </div>
         ))}
       </div>
+      {hayEmpate && (
+        <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2">
+          Algunos de tus intereses obtuvieron el mismo puntaje. En ese caso el orden del código sigue el orden fijo R, I, A, S, E, C: tómalo como un empate, no como una preferencia.
+        </p>
+      )}
       <div className="space-y-2">
         {ordenadas.map((d) => <Barra key={d} etiqueta={DIMENSIONES[d].nombre} valor={puntajes[d]} destacada={codigo.includes(d)} />)}
       </div>

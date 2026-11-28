@@ -34,9 +34,11 @@ export function PanelEstudiante({ codigo }: { codigo: string }) {
   async function guardar(respuestas: Respuestas, p: { dimensiones: Record<string, number>; codigo: string }) {
     if (!datos) return
     const { error } = await supabase.from('evaluaciones').insert({
+      // La base recalcula puntajes, código, año y curso a partir de las respuestas.
       estudiante_codigo: codigo, anio_lectivo: ANIO_ACTUAL, curso: datos.curso, respuestas, puntajes: p.dimensiones, codigo_riasec: p.codigo,
     })
-    if (error) throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
+    // 23505: ya existe una evaluación de este año (por ejemplo, un reintento que sí se guardó).
+    if (error && error.code !== '23505') throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
     await cargar()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
