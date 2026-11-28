@@ -1,52 +1,127 @@
-import { Barra, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
+import { motion, useReducedMotion } from 'motion/react'
+import { useId, type CSSProperties } from 'react'
+import { COLOR_DIMENSION, EMOJI_DIMENSION } from './colores'
 import { DIMENSIONES, ESCALA, ITEMS, ORDEN_DIMENSIONES, type Dimension } from './items'
 import { calcularPuntaje, type Respuestas } from './puntaje'
+import { CENTRO_RADAR, poligonoRadar, puntoRadar } from './radar'
+
+const EJEMPLOS: Record<Dimension, string[]> = {
+  R: ['Mecánica automotriz', 'Agroecología', 'Electricidad', 'Carpintería', 'Tecnología en producción pecuaria'],
+  I: ['Biología', 'Desarrollo de software', 'Ingeniería ambiental', 'Estadística', 'Tecnología en laboratorio clínico'],
+  A: ['Diseño gráfico', 'Producción audiovisual', 'Artes escénicas', 'Ilustración', 'Diseño de modas'],
+  S: ['Educación inicial', 'Trabajo social', 'Enfermería', 'Pedagogía de la actividad física', 'Mediación comunitaria'],
+  E: ['Administración de empresas', 'Marketing', 'Gestión turística', 'Comercio exterior', 'Gestión de eventos'],
+  C: ['Contabilidad', 'Gestión documental', 'Logística', 'Asistencia administrativa', 'Gestión de inventarios'],
+}
+
+function Radar({ puntajes }: { puntajes: Record<Dimension, number> }) {
+  const id = useId()
+  const reducir = useReducedMotion()
+
+  return (
+    <svg className="mx-auto w-full max-w-88" viewBox="0 0 300 300" role="img" aria-labelledby={id}>
+      <title id={id}>Hexágono de intereses RIASEC</title>
+      {[100, 75, 50, 25].map((nivel) => (
+        <polygon key={nivel} points={poligonoRadar(nivel)} fill={nivel === 100 ? 'var(--color-fondo)' : 'none'} stroke="var(--color-linea)" />
+      ))}
+      {ORDEN_DIMENSIONES.map((d, i) => {
+        const eje = puntoRadar(i, 100)
+        const letra = puntoRadar(i, 100, 133)
+        return (
+          <g key={d}>
+            <line x1={CENTRO_RADAR} y1={CENTRO_RADAR} x2={eje.x} y2={eje.y} stroke={COLOR_DIMENSION[d]} strokeWidth="2" opacity="0.75" />
+            <circle cx={letra.x} cy={letra.y} r="12" fill={COLOR_DIMENSION[d]} fillOpacity="0.16" />
+            <text x={letra.x} y={letra.y} textAnchor="middle" dominantBaseline="central" fill="var(--color-tinta)" fontSize="13" fontWeight="800">{d}</text>
+          </g>
+        )
+      })}
+      <motion.g className="motion-reduce:transform-none! motion-reduce:opacity-100!" style={{ transformOrigin: '150px 150px' }} initial={reducir ? false : { scale: 0.15, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }} transition={{ duration: reducir ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}>
+        <polygon points={poligonoRadar(puntajes)} fill="var(--color-marca)" fillOpacity="0.25" stroke="var(--color-marca-oscuro)" strokeWidth="2.5" strokeLinejoin="round" />
+        {ORDEN_DIMENSIONES.map((d, i) => {
+          const punto = puntoRadar(i, puntajes[d])
+          return <circle key={d} cx={punto.x} cy={punto.y} r={4.5} fill={COLOR_DIMENSION[d]} stroke="white" strokeWidth="1.5" />
+        })}
+      </motion.g>
+    </svg>
+  )
+}
 
 export function Resultado({ puntajes, codigo, respuestas }: { puntajes: Record<Dimension, number>; codigo: string; respuestas?: Respuestas }) {
-  const ordenadas = [...ORDEN_DIMENSIONES].sort((a, b) => puntajes[b] - puntajes[a])
+  const principales = ORDEN_DIMENSIONES.filter((d) => codigo.includes(d)).sort((a, b) => codigo.indexOf(a) - codigo.indexOf(b))
   let hayEmpate = false
   try { hayEmpate = respuestas ? calcularPuntaje(respuestas).hayEmpate : false } catch { hayEmpate = false }
+
   return (
-    <Tarjeta className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Titulo>Tus áreas para explorar</Titulo>
-        <Etiqueta tono="acento">Código {codigo}</Etiqueta>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {codigo.split('').map((d, i) => (
-          <div key={d} className="rounded-xl bg-acento-suave p-4">
-            <p className="text-xs font-medium text-acento-oscuro">{i + 1}.º · {puntajes[d as Dimension]} / 100</p>
-            <p className="mt-1 font-semibold">{DIMENSIONES[d as Dimension].nombre}</p>
-            <p className="mt-1 text-sm text-tinta-2">{DIMENSIONES[d as Dimension].descripcion}</p>
+    <>
+      <section className="rounded-(--radius-tarjeta) border border-linea bg-superficie p-5 shadow-(--shadow-suave) sm:p-8" aria-label="Mapa de intereses">
+        <div className="grid items-center gap-4 md:grid-cols-[1fr_1fr] md:gap-8">
+          <figure><Radar puntajes={puntajes} /></figure>
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-extrabold tracking-tight">Tu mapa de intereses</h2>
+              <span className="rounded-full bg-marca-suave px-3 py-1.5 text-xs font-extrabold tracking-wide text-marca-oscuro">Código {codigo}</span>
+            </div>
+            <p className="mt-2 text-sm text-tinta-2">Cada eje muestra cuánto te gustaron las actividades de ese grupo, en una escala de 0 a 100.</p>
+            <dl className="mt-4 divide-y divide-linea">
+              {ORDEN_DIMENSIONES.map((d) => (
+                <div key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <dt className="flex items-center gap-2 font-semibold"><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR_DIMENSION[d] }} />{d} · {DIMENSIONES[d].nombre}</dt>
+                  <dd className="font-bold tabular-nums">{puntajes[d]}<span className="ml-1 font-normal text-tinta-2">/ 100</span></dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        ))}
-      </div>
-      {hayEmpate && (
-        <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2">
-          Algunos de tus intereses obtuvieron el mismo puntaje. En ese caso el orden del código sigue el orden fijo R, I, A, S, E, C: tómalo como un empate, no como una preferencia.
-        </p>
-      )}
-      <div className="space-y-2">
-        {ordenadas.map((d) => <Barra key={d} etiqueta={DIMENSIONES[d].nombre} valor={puntajes[d]} destacada={codigo.includes(d)} />)}
-      </div>
-      {respuestas && (
-        <details className="rounded-xl bg-fondo p-4 text-sm">
-          <summary className="cursor-pointer font-medium">¿Cómo se calculó?</summary>
-          <p className="mt-2 text-tinta-2">Cada interés suma tus 6 respuestas (de 1 a 4) y se lleva a una escala de 0 a 100. No interviene la IA.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        </div>
+        {hayEmpate && (
+          <p className="mt-5 rounded-xl bg-marca-suave p-3 text-sm text-marca-oscuro">
+            Algunos intereses tienen el mismo puntaje. Las letras empatadas se ordenan según R, I, A, S, E, C y representan el mismo nivel de interés.
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-extrabold tracking-tight">Tus intereses principales</h2>
+        <p className="mt-2 text-sm text-tinta-2">Usa estas ideas de carreras y ocupaciones para explorar lo que despierta tu curiosidad.</p>
+        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+          {principales.map((d) => (
+            <article key={d} style={{ '--tono-interes': COLOR_DIMENSION[d] } as CSSProperties}
+              className="rounded-(--radius-tarjeta) border border-linea border-t-[0.25rem] border-t-(--tono-interes) bg-[color-mix(in_srgb,var(--tono-interes)_9%,white)] p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-superficie text-2xl">{EMOJI_DIMENSION[d]}</span>
+                <span className="rounded-full bg-superficie px-3 py-1.5 text-xs font-bold tabular-nums">{puntajes[d]} / 100</span>
+              </div>
+              <h3 className="mt-4 text-xl font-extrabold tracking-tight">{DIMENSIONES[d].nombre}</h3>
+              <p className="mt-2 text-sm text-tinta-2">{DIMENSIONES[d].descripcion}</p>
+              <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Ejemplos para explorar">
+                {EJEMPLOS[d].map((ejemplo) => <li key={ejemplo} className="rounded-full bg-superficie px-2.5 py-1.5 text-xs font-semibold">{ejemplo}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <details className="rounded-(--radius-tarjeta) border border-linea bg-superficie px-5 text-sm sm:px-8">
+        <summary className="min-h-12 cursor-pointer py-3.5 font-bold">¿Cómo se calculó?</summary>
+        <p className="mb-4 text-tinta-2">Cada interés suma tus 6 respuestas (de 1 a 4) y se lleva a una escala de 0 a 100. No interviene la IA.</p>
+        {respuestas && (
+          <div className="grid gap-5 pb-5 xl:grid-cols-2">
             {ORDEN_DIMENSIONES.map((d) => (
-              <div key={d}>
-                <p className="font-medium">{DIMENSIONES[d].nombre} · {puntajes[d]}</p>
-                <ul className="mt-1 space-y-0.5 text-tinta-2">
+              <div key={d} className="rounded-xl bg-fondo p-4">
+                <h3 className="font-bold">{DIMENSIONES[d].nombre} · {puntajes[d]}</h3>
+                <ul className="mt-2 divide-y divide-linea text-tinta-2">
                   {ITEMS.filter((i) => i.dimension === d).map((i) => (
-                    <li key={i.id} className="flex justify-between gap-2"><span className="truncate">{i.texto}</span><span className="shrink-0 tabular-nums">{ESCALA[(respuestas[i.id] ?? 1) - 1].etiqueta}</span></li>
+                    <li key={i.id} className="py-2">
+                      <span className="block">{i.texto}</span>
+                      <span className="text-xs font-semibold text-marca-oscuro">{ESCALA[respuestas[i.id] - 1]?.etiqueta ?? 'Sin respuesta registrada'}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-        </details>
-      )}
-    </Tarjeta>
+        )}
+      </details>
+    </>
   )
 }

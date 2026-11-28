@@ -1,89 +1,191 @@
-import { useMemo, useState } from 'react'
-import { Boton, Tarjeta, Titulo } from '../../components/ui'
-import { ESCALA, ITEMS, type Item } from './items'
-import { calcularPuntaje, faltantes, type Puntaje, type Respuestas } from './puntaje'
+import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Boton } from '../../components/ui'
+import { COLOR_DIMENSION } from './colores'
+import { ESCALA, ORDEN_DIMENSIONES } from './items'
+import { ACTIVIDADES, guardarProgreso, moverActividad, recuperarProgreso, type Progreso } from './progreso'
+import { calcularPuntaje, type Puntaje, type Respuestas } from './puntaje'
 
-// Intercala las dimensiones (R1, I1, A1, …) para que el estudiante no vea bloques por tema.
-const ORDEN: Item[] = [...ITEMS].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)))
+const CARAS = ['🙁', '😐', '🙂', '🤩']
+const TOTAL = ACTIVIDADES.length
+const HITOS: Record<number, string> = {
+  6: '¡Ya tomaste ritmo!',
+  12: '¡Ya completaste un tercio!',
+  18: '¡Vas por la mitad!',
+  24: '¡Ya completaste dos tercios!',
+  30: '¡Solo faltan seis!',
+}
 
-export function Cuestionario({ onEnviar }: { onEnviar: (respuestas: Respuestas, puntaje: Puntaje) => Promise<void> }) {
-  const [respuestas, setRespuestas] = useState<Respuestas>({})
-  const [intentoEnvio, setIntentoEnvio] = useState(false)
+type Props = {
+  clave: string
+  onEnviar: (respuestas: Respuestas, puntaje: Puntaje) => Promise<void>
+}
+
+export function Cuestionario({ clave, onEnviar }: Props) {
+  const [progreso, setProgreso] = useState(() => recuperarProgreso(clave))
+  const [revisando, setRevisando] = useState(false)
+  const [direccion, setDireccion] = useState(1)
+  const [hito, setHito] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const bloqueoEnvio = useRef(false)
+  const reducir = useReducedMotion()
+  const { indice, respuestas } = progreso
+  const respondidas = Object.keys(respuestas).length
+  const terminado = respondidas === TOTAL && !revisando
+  const actividad = ACTIVIDADES[indice]
 
-  const pendientes = useMemo(() => faltantes(respuestas), [respuestas])
-  const avance = Math.round(((ITEMS.length - pendientes.length) / ITEMS.length) * 100)
+  useEffect(() => { titulo.current?.focus({ preventScroll: true }) }, [indice, terminado])
 
-  async function enviar() {
-    setIntentoEnvio(true)
-    if (pendientes.length > 0) {
-      document.getElementById(`item-${pendientes[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  function actualizar(siguiente: Progreso) {
+    guardarProgreso(clave, siguiente)
+    setProgreso(siguiente)
+  }
+
+  function responder(valor: number) {
+    const nuevas = { ...respuestas, [actividad.id]: valor }
+    const cantidad = Object.keys(nuevas).length
+    if (cantidad > respondidas) setHito(HITOS[cantidad] ?? '')
+    setDireccion(1)
+    setRevisando(cantidad === TOTAL && indice < TOTAL - 1 && revisando)
+    actualizar({ respuestas: nuevas, indice: Math.min(indice + 1, TOTAL - 1) })
+  }
+
+  function mover(sentido: -1 | 1) {
+    if (enviando) return
+    if (terminado && sentido === -1) {
+      setRevisando(true)
+      setDireccion(-1)
+      actualizar({ respuestas, indice: TOTAL - 1 })
       return
     }
-    setEnviando(true)
-    setError(null)
-    try {
-      await onEnviar(respuestas, calcularPuntaje(respuestas))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar. Intenta de nuevo.')
-      setEnviando(false)
+    if (terminado) return
+    if (sentido === 1 && indice === TOTAL - 1 && respondidas === TOTAL) {
+      setRevisando(false)
+      return
+    }
+    const siguiente = moverActividad(progreso, sentido)
+    if (siguiente === indice) return
+    setDireccion(sentido)
+    setHito('')
+    actualizar({ respuestas, indice: siguiente })
+  }
+
+  function tecla(evento: KeyboardEvent<HTMLElement>) {
+    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.repeat) return
+    if (!terminado && /^[1-4]$/.test(evento.key)) {
+      evento.preventDefault()
+      responder(Number(evento.key))
+    } else if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
+      evento.preventDefault()
+      mover(evento.key === 'ArrowLeft' ? -1 : 1)
     }
   }
 
   function autocompletar() {
-    setRespuestas(Object.fromEntries(ITEMS.map((i) => [i.id, i.dimension === 'I' ? 4 : i.dimension === 'R' ? 4 : i.dimension === 'S' ? 3 : 2])))
+    const nuevas = { ...respuestas }
+    for (const { id, dimension } of ACTIVIDADES) {
+      nuevas[id] ??= dimension === 'I' || dimension === 'R' ? 4 : dimension === 'S' ? 3 : 2
+    }
+    setRevisando(false)
+    setHito('')
+    actualizar({ respuestas: nuevas, indice: TOTAL - 1 })
+  }
+
+  async function enviar() {
+    if (!terminado || bloqueoEnvio.current) return
+    bloqueoEnvio.current = true
+    setEnviando(true)
+    setError('')
+    try {
+      await onEnviar(respuestas, calcularPuntaje(respuestas))
+      guardarProgreso(clave, null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos guardar tus respuestas. Intenta de nuevo.')
+    } finally {
+      bloqueoEnvio.current = false
+      setEnviando(false)
+    }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <Titulo nivel={1}>¿Qué te gusta hacer?</Titulo>
-        <p className="text-tinta-2 text-pretty">
-          No hay respuestas buenas ni malas. Marca cuánto te gusta cada actividad. El resultado muestra áreas para explorar, no un destino.
-        </p>
-      </div>
-
-      <div className="sticky top-14 z-10 -mx-4 bg-fondo/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:px-0">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-tinta-2">{ITEMS.length - pendientes.length} de {ITEMS.length} respondidas</span>
-          <button type="button" className="text-xs text-tinta-3 underline-offset-2 hover:underline" onClick={autocompletar}>Autocompletar (solo demo)</button>
+    <section className="mx-auto w-full max-w-5xl" onKeyDown={tecla} aria-label="Cuestionario de intereses">
+      <div className="mb-5 space-y-3 sm:mb-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+          <span className="font-bold text-tinta">{terminado ? 'Actividad completa' : `Actividad ${indice + 1} de ${TOTAL}`}</span>
+          <span className="text-tinta-2 tabular-nums" role="status">{respondidas} de {TOTAL} respondidas{hito && !terminado && <span className="sr-only">. {hito}</span>}</span>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-linea"><div className="h-full rounded-full bg-acento transition-[width] duration-300" style={{ width: `${avance}%` }} /></div>
+        <div role="progressbar" aria-label="Respuestas completadas" aria-valuenow={respondidas} aria-valuemin={0} aria-valuemax={TOTAL} className="grid grid-cols-6 gap-1.5">
+          {ORDEN_DIMENSIONES.map((tramo, n) => (
+            <div key={tramo} className="h-2 overflow-hidden rounded-full bg-linea">
+              <div className="h-full rounded-full bg-marca transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, (respondidas - n * 6) * 100 / 6))}%` }} />
+            </div>
+          ))}
+        </div>
+        <p aria-hidden className="min-h-5 text-sm font-bold text-marca-oscuro">{!terminado && hito}</p>
       </div>
 
-      <ol className="space-y-3">
-        {ORDEN.map((item, n) => {
-          const falta = intentoEnvio && respuestas[item.id] === undefined
-          return (
-            <li key={item.id} id={`item-${item.id}`}>
-              <Tarjeta className={`p-4 sm:p-5 ${falta ? 'ring-2 ring-alerta' : ''}`}>
-                <fieldset>
-                  <legend className="mb-3 text-[15px] text-tinta"><span className="mr-2 tabular-nums text-tinta-3">{n + 1}.</span>{item.texto}</legend>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {ESCALA.map((op) => {
-                      const activo = respuestas[item.id] === op.valor
-                      return (
-                        <label key={op.valor} className={`cursor-pointer rounded-xl px-3 py-2 text-center text-sm ring-1 transition-colors ${activo ? 'bg-acento text-white ring-acento' : 'bg-fondo text-tinta-2 ring-linea hover:ring-tinta-3'}`}>
-                          <input type="radio" className="sr-only" name={item.id} value={op.valor} checked={activo} onChange={() => setRespuestas((r) => ({ ...r, [item.id]: op.valor }))} />
-                          {op.etiqueta}
-                        </label>
-                      )
-                    })}
-                  </div>
-                  {falta && <p className="mt-2 text-xs text-alerta">Falta responder esta actividad.</p>}
-                </fieldset>
-              </Tarjeta>
-            </li>
-          )
-        })}
-      </ol>
+      {terminado ? (
+        <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-marca-suave px-5 py-12 text-center ring-1 ring-marca/15 sm:p-16">
+          {!reducir && Array.from({ length: 18 }, (_, n) => (
+            <motion.span key={n} aria-hidden className="pointer-events-none absolute top-20 left-1/2 -z-10 size-2 rounded-xs motion-reduce:hidden"
+              style={{ background: COLOR_DIMENSION[ORDEN_DIMENSIONES[n % 6]] }}
+              initial={{ x: 0, y: 0, opacity: 0 }}
+              animate={{ x: Math.cos(n * Math.PI / 9) * (70 + n * 5), y: Math.sin(n * Math.PI / 9) * 110, rotate: n * 49, opacity: [0, 1, 0] }}
+              transition={{ duration: 0.75, ease: 'easeOut' }} />
+          ))}
+          <span aria-hidden className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-marca text-3xl font-bold text-white">✓</span>
+          <h1 ref={titulo} tabIndex={-1} className="text-4xl font-extrabold tracking-tight">¡Listo!</h1>
+          <p className="mx-auto mt-3 max-w-md text-tinta-2">Completaste las {TOTAL} actividades. Ya puedes descubrir tus intereses principales.</p>
+          <Boton type="button" tamano="lg" className="mt-7" onClick={enviar} disabled={enviando}>
+            {enviando ? 'Guardando…' : 'Ver mis resultados'}
+          </Boton>
+          {error && <p className="mt-4 text-sm font-semibold text-alerta" role="alert">{error}</p>}
+          <div className="mt-2">
+            <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(-1)} disabled={enviando}>Revisar respuestas</Boton>
+          </div>
+        </div>
+      ) : (
+        <>
+          <motion.div key={actividad.id}
+            initial={reducir ? false : { opacity: 0, x: direccion * 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: reducir ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+            style={{ '--tono-actividad': COLOR_DIMENSION[actividad.dimension] } as CSSProperties}
+            className="overflow-hidden rounded-[1.75rem] border border-linea bg-superficie shadow-(--shadow-suave) motion-reduce:transform-none! motion-reduce:opacity-100!">
+            <div className="bg-[color-mix(in_srgb,var(--tono-actividad)_12%,white)] px-5 py-7 sm:px-10 sm:py-11">
+              <p className="mb-3 text-sm font-bold text-tinta-2">¿Cuánto te gusta esta actividad?</p>
+              <h1 ref={titulo} tabIndex={-1} className="max-w-3xl text-2xl leading-snug font-extrabold tracking-tight text-balance sm:text-4xl">{actividad.texto}</h1>
+            </div>
+            <div className="grid grid-cols-2 gap-3 p-4 sm:p-6 lg:grid-cols-4" role="group" aria-label="Elige una respuesta">
+              {ESCALA.map(({ valor, etiqueta }, n) => (
+                <button key={valor} type="button" aria-pressed={respuestas[actividad.id] === valor} aria-keyshortcuts={String(valor)} onClick={() => responder(valor)}
+                  className="relative grid min-h-24 cursor-pointer content-center justify-items-center gap-2 rounded-2xl border border-linea bg-superficie p-2.5 text-center text-sm font-bold transition-colors hover:border-marca hover:bg-marca-suave aria-pressed:border-marca aria-pressed:bg-marca-suave sm:min-h-28">
+                  <kbd aria-hidden className="absolute top-2 left-2 hidden min-w-5 rounded-md bg-hundido px-1 text-xs font-bold text-tinta-2 pointer-fine:block">{valor}</kbd>
+                  <span aria-hidden className="text-3xl leading-none">{CARAS[n]}</span>
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
+          </motion.div>
 
-      <div className="flex flex-col items-end gap-2">
-        {intentoEnvio && pendientes.length > 0 && <p className="text-sm text-alerta" role="alert">Faltan {pendientes.length} actividades por responder.</p>}
-        {error && <p className="text-sm text-alerta" role="alert">{error}</p>}
-        <Boton onClick={enviar} disabled={enviando}>{enviando ? 'Guardando…' : 'Ver mis resultados'}</Boton>
-      </div>
-    </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
+            <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(-1)} disabled={indice === 0} aria-keyshortcuts="ArrowLeft">
+              <span aria-hidden>←</span> Anterior
+            </Boton>
+            {respuestas[actividad.id] !== undefined && (
+              <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(1)} aria-keyshortcuts="ArrowRight">
+                Siguiente <span aria-hidden>→</span>
+              </Boton>
+            )}
+            <p className="hidden text-xs text-tinta-2 md:block pointer-coarse:hidden">Teclas 1–4 para responder · ← → para navegar</p>
+          </div>
+          <div className="mt-2 text-right">
+            <button type="button" className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-tinta-2 underline underline-offset-4" onClick={autocompletar}>Autocompletar</button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }

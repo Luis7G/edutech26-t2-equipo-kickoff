@@ -25,16 +25,31 @@ async function entrarComo(page: Page, rol: keyof typeof CUENTAS) {
 
 test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador para el DECE', async ({ page, browser }) => {
   await entrarComo(page, 'estudiante')
-  await expect(page.getByRole('heading', { name: '¿Qué te gusta hacer?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^¡Hola, / })).toBeVisible()
+  await page.getByRole('button', { name: 'Empezar' }).click()
+  await expect(page.getByRole('heading', { name: /Arreglar una bicicleta/ })).toBeVisible()
 
-  // F2: no se puede enviar incompleto.
-  await page.getByRole('button', { name: 'Ver mis resultados' }).click()
-  await expect(page.getByText('Faltan 36 actividades por responder.')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Autocompletar (solo demo)' }).click()
+  // F2: no se puede avanzar ni enviar una actividad sin responder.
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+  await expect(page.getByRole('heading', { name: /Arreglar una bicicleta/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ver mis resultados' })).toHaveCount(0)
+  await page.keyboard.press('4')
+  await expect(page.getByRole('heading', { name: /Hacer un experimento/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /Hacer un experimento/ })).toBeVisible()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('button', { name: 'Me encanta' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Autocompletar' }).click()
+  await expect(page.getByRole('heading', { name: '¡Listo!' })).toBeVisible()
   await page.getByRole('button', { name: 'Ver mis resultados' }).click()
   await expect(page.getByRole('heading', { name: 'Tu perfil vocacional' })).toBeVisible()
   await expect(page.getByText('Código RIS')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Hexágono de intereses RIASEC' })).toBeVisible()
+  await page.getByRole('button', { name: 'Mi informe' }).click()
+  await expect(page.getByText('Tu consejera del DECE revisará tus resultados', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Mi perfil' }).click()
 
   // F5: el DECE ve el caso y, cuando n8n termina, el borrador de IA con evidencia.
   const dece = await browser.newPage()
@@ -51,8 +66,13 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   await dece.getByRole('button', { name: 'Aprobar informe' }).click()
   await expect(dece.getByText('Aprobado por el DECE')).toBeVisible()
   await page.reload()
+  await page.getByRole('button', { name: 'Mi informe (nuevo)' }).click()
   await expect(page.getByRole('heading', { name: 'Tu informe de orientación' })).toBeVisible()
-  await expect(page.getByText('Tu consejero o consejera del DECE revisará')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Resumen' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Áreas para explorar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Señales|FODA/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mi perfil' }).click()
+  await expect(page.getByRole('button', { name: 'Mi informe', exact: true })).toBeVisible()
 })
 
 test('F3: un código inexistente muestra un mensaje claro', async ({ page }) => {
