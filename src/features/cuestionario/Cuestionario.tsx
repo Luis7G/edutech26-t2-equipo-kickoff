@@ -121,7 +121,7 @@ export function Cuestionario({ clave, onEnviar, reinicio }: Props) {
     <section className="mx-auto w-full max-w-5xl" aria-label="Cuestionario de intereses">
       <div className="mb-5 space-y-3 sm:mb-7">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-          <span className="font-bold text-tinta">{terminado ? 'Actividad completa' : `Actividad ${indice + 1} de ${TOTAL}`}</span>
+          <span className="font-bold text-tinta">{terminado ? 'Actividad completa' : `Tramo ${Math.floor(indice / 6) + 1} de 6 · Actividad ${indice + 1} de ${TOTAL}`}</span>
           <span className="text-tinta-2 tabular-nums" role="status">{respondidas} de {TOTAL} respondidas{hito && !terminado && <span className="sr-only">. {hito}</span>}</span>
         </div>
         <div role="progressbar" aria-label="Respuestas completadas" aria-valuenow={respondidas} aria-valuemin={0} aria-valuemax={TOTAL} className="grid grid-cols-6 gap-1.5">

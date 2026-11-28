@@ -29,7 +29,7 @@ const PESTANAS = [
   { id: 'resumen', texto: 'Resumen y señales' },
   { id: 'fortalezas', texto: 'Fortalezas y áreas' },
   { id: 'foda', texto: 'FODA' },
-  { id: 'sesion', texto: 'Sesión individual' },
+  { id: 'sesion', texto: 'Guía para la conversación' },
 ] as const
 type Pestana = (typeof PESTANAS)[number]['id']
 
@@ -303,7 +303,8 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
 
           {pestana === 'sesion' && (
             <section className="space-y-3">
-              <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
+              <Titulo nivel={3}>Preguntas sugeridas para la conversación</Titulo>
+              <p className="text-sm text-tinta-2">Sirven para preparar la sesión individual con el estudiante. Las respuestas no se registran en la plataforma.</p>
               <ol className="space-y-3">
                 {c.preguntas_sesion.map((pregunta, i) => (
                   <li key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-linea bg-fondo p-4">

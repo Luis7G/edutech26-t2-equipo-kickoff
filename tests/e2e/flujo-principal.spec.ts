@@ -128,7 +128,7 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   await expect(dece.getByText('En qué se basa', { exact: true })).toHaveCount(totalEvidencias)
   await dece.getByRole('tab', { name: 'FODA' }).click()
   await expect(dece.getByRole('textbox', { name: 'Oportunidades' })).toBeVisible()
-  await dece.getByRole('tab', { name: 'Sesión individual' }).click()
+  await dece.getByRole('tab', { name: 'Guía para la conversación' }).click()
   await expect(dece.getByText('Ajustes para la sesión', { exact: true })).toHaveCount(0)
   const preguntas = dece.getByRole('textbox', { name: /^Pregunta \d/ })
   const cantidad = await preguntas.count()

@@ -11,6 +11,7 @@ import type { EstadoInforme } from './ordenCola'
 import { IndicadoresPerfil, type Detalle } from './IndicadoresPerfil'
 import { EditorInforme } from './EditorInforme'
 import type { FuentesEvidencia } from './evidencias'
+import { alertasAutomaticas } from './alertas'
 
 import { ANIO_LECTIVO_DEMO, anioLectivo, nombresIntereses, type NotaParcial, type RegistroAsistencia } from './detallesPerfil'
 import { PaginaAsistencia, PaginaIntereses, PaginaNotas, PaginaObservaciones } from './PaginasDetalle'
@@ -134,6 +135,7 @@ function PerfilCaso({ codigo, detalle }: { codigo: string; detalle?: Detalle }) 
     : null
   const intereses = nombresIntereses(perfil.evaluaciones.at(-1)?.codigo_riasec ?? '')
   const observaciones = perfil.observaciones.filter((o) => anioLectivo(o.fecha) === ANIO_LECTIVO_DEMO).length
+  const { alertas, prioridad } = alertasAutomaticas({ asistencia_pct: asistencia, promedios: fuentes.promedios, observacionesAnio: observaciones })
 
   return (
     <div className="space-y-6">
@@ -154,6 +156,21 @@ function PerfilCaso({ codigo, detalle }: { codigo: string; detalle?: Detalle }) 
         { destino: 'intereses', titulo: 'Intereses actuales', valor: intereses.join(', ') || 'Sin actividad' },
         { destino: 'observaciones', titulo: 'Observaciones docentes (este año)', valor: String(observaciones) },
       ]} />
+
+      <Tarjeta className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Titulo nivel={2}>Alertas automáticas</Titulo>
+          {prioridad && <Etiqueta tono={prioridad === 'alta' ? 'alerta' : 'aviso'} tamano="md">Prioridad {prioridad}</Etiqueta>}
+        </div>
+        <p className="text-sm text-tinta-2">Calculadas con reglas fijas, sin IA: asistencia menor a 85 %, materias con promedio menor a 7 y observaciones docentes del año. Prioridad alta con dos o más factores; media con uno.</p>
+        {alertas.length ? (
+          <ul className="space-y-2">
+            {alertas.map((alerta) => (
+              <li key={alerta.tipo} className="rounded-xl border border-linea bg-fondo px-4 py-3 text-base font-semibold text-tinta">{alerta.texto}</li>
+            ))}
+          </ul>
+        ) : <p className="text-base font-semibold text-exito">Sin alertas con los datos actuales.</p>}
+      </Tarjeta>
 
       {!informe ? (
         <Tarjeta><p className="text-sm text-tinta-2">Este estudiante aún no completó su actividad de Orientación Vocacional y Profesional (OVP) de este año.</p></Tarjeta>
