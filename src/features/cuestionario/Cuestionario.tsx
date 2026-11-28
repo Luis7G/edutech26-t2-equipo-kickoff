@@ -136,7 +136,7 @@ export function Cuestionario({ clave, onEnviar }: Props) {
               transition={{ duration: 0.75, ease: 'easeOut' }} />
           ))}
           <span aria-hidden className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-marca text-3xl font-bold text-white">✓</span>
-          <h1 ref={titulo} tabIndex={-1} className="text-4xl font-extrabold tracking-tight outline-none">¡Listo!</h1>
+          <h1 ref={titulo} tabIndex={-1} className="text-4xl font-extrabold tracking-tight">¡Listo!</h1>
           <p className="mx-auto mt-3 max-w-md text-tinta-2">Completaste las {TOTAL} actividades. Ya puedes descubrir tus intereses principales.</p>
           <Boton type="button" tamano="lg" className="mt-7" onClick={enviar} disabled={enviando}>
             {enviando ? 'Guardando…' : 'Ver mis resultados'}
@@ -156,7 +156,7 @@ export function Cuestionario({ clave, onEnviar }: Props) {
             className="overflow-hidden rounded-[1.75rem] border border-linea bg-superficie shadow-(--shadow-suave) motion-reduce:transform-none! motion-reduce:opacity-100!">
             <div className="bg-[color-mix(in_srgb,var(--tono-actividad)_12%,white)] px-5 py-7 sm:px-10 sm:py-11">
               <p className="mb-3 text-sm font-bold text-tinta-2">¿Cuánto te gusta esta actividad?</p>
-              <h1 ref={titulo} tabIndex={-1} className="max-w-3xl text-2xl leading-snug font-extrabold tracking-tight text-balance outline-none sm:text-4xl">{actividad.texto}</h1>
+              <h1 ref={titulo} tabIndex={-1} className="max-w-3xl text-2xl leading-snug font-extrabold tracking-tight text-balance sm:text-4xl">{actividad.texto}</h1>
             </div>
             <div className="grid grid-cols-2 gap-3 p-4 sm:p-6 lg:grid-cols-4" role="group" aria-label="Elige una respuesta">
               {ESCALA.map(({ valor, etiqueta }, n) => (

@@ -165,7 +165,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
           )
         })}
       </nav>
-      <div ref={contenido} tabIndex={-1} className="min-w-0 outline-none">
+      <div ref={contenido} tabIndex={-1} className="min-w-0">
         {error ? <p className="text-alerta" role="alert">No se pudo cargar tu perfil. Recarga la página para intentar de nuevo.</p> : !datos ? <Cargando /> : (
           <>
             {vista === 'inicio' && <InicioEstudiante nombre={datos.nombre} curso={datos.curso} completado={Boolean(activa)}

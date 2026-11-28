@@ -19,6 +19,7 @@ main:has(> .portal-estudiante) + footer {
 
 .portal-estudiante [tabindex="-1"] {
   scroll-margin-top: 5rem;
+  outline: none;
 }
 
 .portal-nav {
