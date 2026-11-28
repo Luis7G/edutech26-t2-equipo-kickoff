@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AreaTexto, Boton, Campo, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { limpiarParaAprobar, type ContenidoInforme } from '../../types/informe'
+import { ESTADO_UI } from './estados'
 import type { EstadoInforme } from './ordenCola'
 import { describirEvidencia, type FuentesEvidencia } from './evidencias'
 
@@ -11,6 +12,7 @@ type Props = {
   actualizadoEn: string
   estado: EstadoInforme
   inicial: ContenidoInforme
+  ultimaIndicacion: string | null
   modelo: string | null
   error: string | null
   fuentes: FuentesEvidencia
@@ -52,10 +54,12 @@ function TarjetaEvidencia({ children, ids, fuentes }: { children: ReactNode; ids
   return (
     <article className="space-y-4 rounded-xl border border-linea bg-fondo p-4">
       {children}
-      <details className="border-t border-linea pt-3">
-        <summary className="w-fit cursor-pointer rounded-lg px-1 py-1 font-semibold text-marca-oscuro">En qué se basa</summary>
-        <Evidencias ids={ids} fuentes={fuentes} />
-      </details>
+      {ids.length > 0 && (
+        <details className="border-t border-linea pt-3">
+          <summary className="w-fit cursor-pointer rounded-lg px-1 py-1 font-semibold text-marca-oscuro">En qué se basa</summary>
+          <Evidencias ids={ids} fuentes={fuentes} />
+        </details>
+      )}
     </article>
   )
 }
@@ -71,18 +75,25 @@ function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
   )
 }
 
-export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
+export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, inicial, ultimaIndicacion, modelo, error, fuentes, onGuardado }: Props) {
   const [c, setC] = useState(inicial)
   const [guardado, setGuardado] = useState(inicial)
   const [version, setVersion] = useState(actualizadoEn)
   const [accion, setAccion] = useState<'aprobar' | 'guardar' | 'regenerar' | null>(null)
   const [confirmar, setConfirmar] = useState(false)
+  const [indicacion, setIndicacion] = useState('')
+  const campoIndicacion = useRef<HTMLTextAreaElement>(null)
   const [aviso, setAviso] = useState<{ error: boolean; texto: string } | null>(null)
   const [pestana, setPestana] = useState<Pestana>('resumen')
   const botonRegenerar = useRef<HTMLButtonElement>(null)
   const aprobado = estado === 'aprobado'
   const ocupado = accion !== null
   const sinGuardar = c !== guardado
+  const estadoUi = ESTADO_UI[estado]
+
+  useEffect(() => {
+    if (confirmar) campoIndicacion.current?.focus()
+  }, [confirmar])
 
   function cambiar(datos: Partial<ContenidoInforme>) {
     setC((anterior) => ({ ...anterior, ...datos }))
@@ -121,30 +132,32 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
     }
   }
 
-  async function regenerar() {
+  async function regenerar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    const texto = indicacion.trim()
+    if (ocupado || !texto || indicacion.length > 800) return
     setAccion('regenerar')
     setAviso(null)
     try {
-      const { error } = await supabase.rpc('regenerar_informe', { p_evaluacion_id: evaluacionId })
+      const { error } = await supabase.rpc('regenerar_informe', { p_evaluacion_id: evaluacionId, p_indicaciones: texto })
       if (error) setAviso({ error: true, texto: 'No se pudo solicitar una nueva propuesta. Intenta de nuevo.' })
       else {
         await onGuardado()
         setConfirmar(false)
+        setIndicacion('')
       }
     } finally {
       setAccion(null)
     }
   }
 
-  const ayudaPropuesta = 'Reemplaza el contenido actual por una nueva propuesta. Tus cambios no guardados se perderán.'
-
   return (
     <Tarjeta className="min-w-0 space-y-6">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <Titulo>Informe de Orientación Vocacional y Profesional</Titulo>
+          <Etiqueta tono={estadoUi.tono} tamano="md">{estadoUi.texto}</Etiqueta>
           {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">Propuesta generada con IA</Etiqueta></span>}
-          {aprobado && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
         </div>
         <p className="text-tinta-2">La inteligencia artificial (IA) redacta la propuesta. El equipo de Consejería Estudiantil revisa la evidencia, edita el texto y aprueba el informe para compartirlo con el estudiante.</p>
         <div className="flex flex-wrap gap-3">
@@ -160,24 +173,32 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
           )}
           {estado !== 'pendiente' && (
             <Boton ref={botonRegenerar} variante="secundario" type="button" disabled={ocupado} aria-expanded={confirmar}
-              aria-describedby="ayuda-propuesta" onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
+              aria-controls="indicaciones-propuesta" onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
               Pedir nueva propuesta a la IA
             </Boton>
           )}
         </div>
-        {estado !== 'pendiente' && <p id="ayuda-propuesta" className="text-sm text-tinta-2">{ayudaPropuesta}</p>}
+        {ultimaIndicacion?.trim() && <p className="text-sm whitespace-pre-wrap break-words text-tinta-2"><strong>Última indicación:</strong> {ultimaIndicacion}</p>}
       </div>
 
-      {confirmar && (
-        <div className="space-y-3 rounded-xl border border-aviso/30 bg-aviso-suave p-4">
-          <p>{aprobado ? 'El estudiante dejará de ver el informe hasta que apruebes la nueva versión.' : 'Confirma que quieres reemplazar esta propuesta.'}</p>
-          <div className="flex flex-wrap gap-3">
-            <Boton type="button" onClick={regenerar} disabled={ocupado}>{accion === 'regenerar' ? 'Solicitando…' : 'Confirmar nueva propuesta'}</Boton>
-            <Boton type="button" variante="secundario" disabled={ocupado}
-              onClick={() => { setConfirmar(false); setAviso(null); botonRegenerar.current?.focus() }}>Cancelar</Boton>
-          </div>
-        </div>
-      )}
+      <div id="indicaciones-propuesta" hidden={!confirmar}>
+        {confirmar && (
+          <form className="space-y-3 rounded-xl border border-linea bg-fondo p-4 sm:p-5" onSubmit={regenerar}>
+            {aprobado && <p className="text-sm text-tinta-2">El estudiante dejará de ver el informe hasta que apruebes la nueva versión.</p>}
+            <label className="block space-y-1.5">
+              <span className="font-semibold">¿Qué debe corregir o considerar la IA?</span>
+              <AreaTexto ref={campoIndicacion} rows={3} required maxLength={800} value={indicacion}
+                aria-describedby="limite-indicacion" disabled={ocupado} onChange={(e) => { setIndicacion(e.target.value); setAviso(null) }} />
+            </label>
+            <p id="limite-indicacion" className="text-right text-sm tabular-nums text-tinta-2">{indicacion.length} de 800 caracteres</p>
+            <div className="flex flex-wrap gap-3">
+              <Boton type="submit" disabled={ocupado || !indicacion.trim()}>{accion === 'regenerar' ? 'Enviando…' : 'Enviar a la IA'}</Boton>
+              <Boton type="button" variante="secundario" disabled={ocupado}
+                onClick={() => { setConfirmar(false); setIndicacion(''); setAviso(null); botonRegenerar.current?.focus() }}>Cancelar</Boton>
+            </div>
+          </form>
+        )}
+      </div>
       {aviso && <p className={aviso.error ? 'text-sm text-alerta' : 'text-sm font-semibold text-exito'} role={aviso.error ? 'alert' : 'status'}>{aviso.texto}</p>}
 
       {estado === 'pendiente' && <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2" role="status">La IA está preparando la propuesta. Al llegar, reemplazará el contenido pendiente.</p>}
@@ -216,9 +237,9 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
                   <ul className="space-y-3">
                     {c.senales.map((senal, i) => (
                       <li key={i} className={`space-y-3 rounded-xl border p-4 ${senal.prioridad === 'alta' ? 'border-alerta/25 bg-alerta-suave' : 'border-aviso/25 bg-aviso-suave'}`}>
-                        <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                           <Etiqueta tono={senal.prioridad === 'alta' ? 'alerta' : 'aviso'}>Prioridad {senal.prioridad}</Etiqueta>
-                          {!aprobado && <Boton type="button" variante="secundario" onClick={() => cambiar({ senales: c.senales.filter((_, j) => j !== i) })}>Descartar</Boton>}
+                          <p className="text-xs text-tinta-2">Prioridad sugerida por la IA</p>
                         </div>
                         <h4 className="text-lg font-bold break-words">{senal.texto}</h4>
                         <Evidencias ids={senal.evidencias} fuentes={fuentes} />
@@ -281,26 +302,20 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
           )}
 
           {pestana === 'sesion' && (
-            <>
-              <section className="space-y-3">
-                <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
-                <ol className="space-y-3">
-                  {c.preguntas_sesion.map((pregunta, i) => (
-                    <li key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-linea bg-fondo p-4">
-                      <label className="min-w-0 flex-1 basis-48 space-y-1"><span className="text-sm font-semibold">Pregunta {i + 1}</span>
-                        <AreaTexto rows={2} value={pregunta} onChange={(e) => cambiar({ preguntas_sesion: c.preguntas_sesion.map((x, j) => i === j ? e.target.value : x) })} />
-                      </label>
-                      {!aprobado && <Boton type="button" variante="secundario" aria-label={`Quitar pregunta ${i + 1}`} onClick={() => cambiar({ preguntas_sesion: c.preguntas_sesion.filter((_, j) => i !== j) })}>Quitar</Boton>}
-                    </li>
-                  ))}
-                </ol>
-                {!aprobado && <Agregar texto="Agregar pregunta" onClick={() => cambiar({ preguntas_sesion: [...c.preguntas_sesion, ''] })} />}
-              </section>
-              <label className="block space-y-1">
-                <span className="font-semibold">Ajustes para la sesión</span>
-                <AreaTexto rows={3} value={c.ajustes_sesion} onChange={(e) => cambiar({ ajustes_sesion: e.target.value })} />
-              </label>
-            </>
+            <section className="space-y-3">
+              <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
+              <ol className="space-y-3">
+                {c.preguntas_sesion.map((pregunta, i) => (
+                  <li key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-linea bg-fondo p-4">
+                    <label className="min-w-0 flex-1 basis-48 space-y-1"><span className="text-sm font-semibold">Pregunta {i + 1}</span>
+                      <AreaTexto rows={2} value={pregunta} onChange={(e) => cambiar({ preguntas_sesion: c.preguntas_sesion.map((x, j) => i === j ? e.target.value : x) })} />
+                    </label>
+                    {!aprobado && <Boton type="button" variante="secundario" aria-label={`Quitar pregunta ${i + 1}`} onClick={() => cambiar({ preguntas_sesion: c.preguntas_sesion.filter((_, j) => i !== j) })}>Quitar</Boton>}
+                  </li>
+                ))}
+              </ol>
+              {!aprobado && <Agregar texto="Agregar pregunta" onClick={() => cambiar({ preguntas_sesion: [...c.preguntas_sesion, ''] })} />}
+            </section>
           )}
         </fieldset>
       </div>

@@ -73,6 +73,17 @@ export function Cola() {
         })}
       </div>
 
+      <dl className="grid gap-4 rounded-xl border border-linea bg-superficie p-4 sm:grid-cols-2" aria-label="Significado de las etiquetas">
+        <div className="space-y-2">
+          <dt><Etiqueta tono="acento" tamano="md">Por revisar</Etiqueta></dt>
+          <dd className="text-sm text-tinta-2">La inteligencia artificial (IA) ya preparó la propuesta. Falta que el Departamento de Consejería Estudiantil (DECE) la apruebe.</dd>
+        </div>
+        <div className="space-y-2">
+          <dt><Etiqueta tono="alerta" tamano="md">Conversar pronto</Etiqueta></dt>
+          <dd className="text-sm text-tinta-2">La propuesta encontró señales, como asistencia baja junto con desmotivación. Conviene priorizar la sesión.</dd>
+        </div>
+      </dl>
+
       <Tarjeta className="p-0">
         {visibles.length === 0 ? (
           <p className="p-8 text-center text-tinta-2">No hay casos con este filtro.</p>
@@ -80,7 +91,7 @@ export function Cola() {
           <ul className="divide-y divide-linea">
             {visibles.map((f) => (
               <li key={f.id}>
-                <Link to={`/dece/${f.estudiante_codigo}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-hundido/60 sm:grid-cols-[auto_1fr_minmax(0,12rem)_auto] lg:px-7">
+                <Link to={`/dece/${f.estudiante_codigo}`} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-hundido/60 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,12rem)_auto] lg:px-7">
                   <span className={`grid size-11 place-items-center rounded-full font-bold ${f.tiene_senales && f.estado !== 'aprobado' ? 'bg-alerta-suave text-alerta' : 'bg-marca-suave text-marca-oscuro'}`} aria-hidden>
                     {(f.estudiantes?.nombre_ficticio ?? '?').slice(0, 1)}
                   </span>
@@ -91,9 +102,9 @@ export function Cola() {
                   <span className="hidden sm:block">
                     {f.estudiantes && f.estudiantes.necesidad_educativa !== 'ninguna' && <Etiqueta tono="aviso">Necesidades educativas especiales</Etiqueta>}
                   </span>
-                  <span className="flex flex-wrap justify-end gap-2">
-                    {f.tiene_senales && f.estado !== 'aprobado' && <Etiqueta tono="alerta">Conversar pronto</Etiqueta>}
-                    <Etiqueta tono={ESTADO_UI[f.estado].tono}>{ESTADO_UI[f.estado].texto}</Etiqueta>
+                  <span className="col-start-2 mt-1 flex flex-wrap gap-2 sm:col-start-auto sm:mt-0 sm:justify-end">
+                    {f.tiene_senales && f.estado !== 'aprobado' && <Etiqueta tono="alerta" tamano="md">Conversar pronto</Etiqueta>}
+                    <Etiqueta tono={ESTADO_UI[f.estado].tono} tamano="md">{ESTADO_UI[f.estado].texto}</Etiqueta>
                   </span>
                 </Link>
               </li>

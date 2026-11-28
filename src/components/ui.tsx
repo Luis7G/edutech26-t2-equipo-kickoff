@@ -36,8 +36,9 @@ const TONOS = {
   exito: 'bg-exito-suave text-exito ring-exito/20',
 }
 
-export function Etiqueta({ children, tono = 'neutro' }: { children: ReactNode; tono?: keyof typeof TONOS }) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${TONOS[tono]}`}>{children}</span>
+export function Etiqueta({ children, tono = 'neutro', tamano = 'sm' }: { children: ReactNode; tono?: keyof typeof TONOS; tamano?: 'sm' | 'md' }) {
+  const medida = tamano === 'md' ? 'px-3 py-1.5 text-sm font-bold' : 'px-2.5 py-1 text-xs font-semibold'
+  return <span className={`inline-flex items-center gap-1.5 rounded-full ring-1 ${medida} ${TONOS[tono]}`}>{children}</span>
 }
 
 export function Barra({ valor, etiqueta, destacada = false, color }: { valor: number; etiqueta: string; destacada?: boolean; color?: string }) {
@@ -58,7 +59,7 @@ export function Campo({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
   return <input className={`${CAMPO} ${className}`} {...props} />
 }
 
-export function AreaTexto({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function AreaTexto({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
   return <textarea className={`${CAMPO} resize-y leading-relaxed ${className}`} {...props} />
 }
 

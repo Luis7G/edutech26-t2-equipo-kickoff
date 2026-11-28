@@ -1,0 +1,5 @@
+-- Cambio aplicado en Supabase para la demo, registrado aquí como documentación.
+-- informes.indicaciones conserva la última indicación del DECE, de hasta 800 caracteres.
+-- regenerar_informe(p_evaluacion_id uuid, p_indicaciones text) guarda la indicación
+-- y solicita una nueva propuesta. El perfil que consume n8n lleva el texto en
+-- indicaciones_del_dece_para_esta_version.
