@@ -1,0 +1,35 @@
+{
+  "resumen": "Tomás muestra un interés alto por investigar y por actividades con personas, con un buen rendimiento en Ciencias Naturales y Lengua y Literatura. Se sugiere conversar sobre áreas que combinen ambos intereses.",
+  "fortalezas": [
+    { "texto": "Interés destacado por investigar y resolver preguntas (Investigador 78).", "evidencias": ["RIASEC-ACTUAL"] },
+    { "texto": "Promedios altos en Ciencias Naturales (9,33) y Lengua y Literatura (9,29).", "evidencias": ["NOTA-Ciencias Naturales", "NOTA-Lengua y Literatura"] },
+    { "texto": "Asistencia muy constante (98,7 %).", "evidencias": ["ASISTENCIA"] }
+  ],
+  "areas_para_explorar": [
+    {
+      "area": "Ciencias y educación",
+      "por_que": "Combina su interés investigador y social, que se mantiene respecto al año anterior, con buenos resultados en ciencias.",
+      "evidencias": ["RIASEC-ACTUAL", "RIASEC-2024-2025", "NOTA-Ciencias Naturales"]
+    },
+    {
+      "area": "Proyectos creativos aplicados",
+      "por_que": "Su interés artístico es moderado y puede explorarse en proyectos de grupo.",
+      "evidencias": ["RIASEC-ACTUAL"]
+    }
+  ],
+  "foda": {
+    "fortalezas": ["Curiosidad investigadora estable en dos años.", "Liderazgo en trabajos de grupo."],
+    "oportunidades": ["Ferias de ciencias y proyectos comunitarios.", "Visitas a carreras de ciencias y educación."],
+    "debilidades": ["Promedios más bajos en Educación Cultural y Artística (7,65)."],
+    "amenazas": ["Poca información sobre la oferta de formación fuera de su ciudad."]
+  },
+  "preguntas_sesion": [
+    "¿Qué actividades de ciencias te han gustado más este año?",
+    "¿Qué te gustaría aprender trabajando con otras personas?",
+    "¿Qué información te falta para decidir tu bachillerato?"
+  ],
+  "senales": [
+    { "texto": "Su desempeño en Educación Cultural y Artística es el más bajo; conviene preguntar cómo se siente en esa materia.", "prioridad": "media", "evidencias": ["NOTA-Educación Cultural y Artística"] }
+  ],
+  "ajustes_sesion": "Dar las preguntas por escrito con anticipación, usar frases cortas y permitir tiempo extra para leer y responder."
+}

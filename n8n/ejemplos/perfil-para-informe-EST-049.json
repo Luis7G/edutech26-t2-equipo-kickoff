@@ -1,0 +1,98 @@
+{
+  "_nota": "Ejemplo SINTÉTICO con la forma exacta que devuelve public.perfil_para_informe(p_evaluacion_id). Códigos, notas y asistencia salen del dataset oficial (CC0) para EST-049; puntajes RIASEC, historial y observaciones son ilustrativos. Sin nombres.",
+  "evaluacion_id": "00000000-0000-0000-0000-000000000049",
+  "estudiante": {
+    "codigo": "EST-049",
+    "curso": "9no EGB",
+    "necesidad_educativa": "dislexia"
+  },
+  "evaluacion_actual": {
+    "anio_lectivo": "2025-2026",
+    "curso": "9no EGB",
+    "codigo_riasec": "ISA",
+    "puntajes": {
+      "R": 28,
+      "I": 78,
+      "A": 61,
+      "S": 67,
+      "E": 39,
+      "C": 22
+    }
+  },
+  "historial_riasec": [
+    {
+      "anio_lectivo": "2024-2025",
+      "curso": "8vo EGB",
+      "codigo_riasec": "SIA",
+      "puntajes": {
+        "R": 33,
+        "I": 72,
+        "A": 56,
+        "S": 83,
+        "E": 44,
+        "C": 28
+      }
+    }
+  ],
+  "promedios": [
+    {
+      "materia": "Ciencias Naturales",
+      "promedio": 9.33
+    },
+    {
+      "materia": "Educación Cultural y Artística",
+      "promedio": 7.65
+    },
+    {
+      "materia": "Educación Física",
+      "promedio": 7.82
+    },
+    {
+      "materia": "Estudios Sociales",
+      "promedio": 8.24
+    },
+    {
+      "materia": "Inglés",
+      "promedio": 7.95
+    },
+    {
+      "materia": "Lengua y Literatura",
+      "promedio": 9.29
+    },
+    {
+      "materia": "Matemática",
+      "promedio": 8.48
+    }
+  ],
+  "asistencia_pct": 98.7,
+  "observaciones": [
+    {
+      "id": "OBS-101",
+      "docente_codigo": "DOC-01",
+      "materia_principal": "Matemática",
+      "fecha": "2025-10-14",
+      "texto": "Resuelve problemas de lógica con estrategias propias y explica su razonamiento."
+    },
+    {
+      "id": "OBS-102",
+      "docente_codigo": "DOC-07",
+      "materia_principal": "Estudios Sociales",
+      "fecha": "2025-11-03",
+      "texto": "Organizó a su grupo para la campaña de reciclaje del curso."
+    }
+  ],
+  "evidencias_validas": [
+    "RIASEC-ACTUAL",
+    "ASISTENCIA",
+    "RIASEC-2024-2025",
+    "NOTA-Ciencias Naturales",
+    "NOTA-Educación Cultural y Artística",
+    "NOTA-Educación Física",
+    "NOTA-Estudios Sociales",
+    "NOTA-Inglés",
+    "NOTA-Lengua y Literatura",
+    "NOTA-Matemática",
+    "OBS-101",
+    "OBS-102"
+  ]
+}

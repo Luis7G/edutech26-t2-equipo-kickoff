@@ -1,0 +1,6 @@
+{
+  "name": "ovp-n8n",
+  "private": true,
+  "type": "commonjs",
+  "description": "Lógica del workflow ovp-borrador-informe (CommonJS: los nodos Code de n8n no usan módulos ES). El package.json de la raíz es type=module."
+}
