@@ -15,7 +15,8 @@ Redactar el informe individual es la tarea que más tiempo consume al DECE. Se e
 - La necesidad educativa registrada en el dataset se usa como contexto para ajustar la sesión; la IA no infiere condiciones nuevas.
 - El JSON se valida; con dos fallas el informe pasa a `redaccion_manual`.
 - Todo informe requiere aprobación del DECE.
-- Proveedor de IA: se define al configurar n8n (nodo de chat model intercambiable) y se registra en `AI_USAGE.md`.
+- Proveedor de IA: OpenAI `gpt-4o-mini` mediante los créditos incluidos en n8n Cloud. Se eligió por costo cero para la demo y salida JSON estable; `gpt-4.1-mini` fue rechazado por el gateway. El nodo es intercambiable.
+- La validación también rechaza lenguaje clínico (diagnóstico, trastorno, enfermedad, etc.) en fortalezas, áreas y señales.
 
 ## Consecuencias
 

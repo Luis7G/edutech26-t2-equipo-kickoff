@@ -11,7 +11,7 @@ Arquitectura de tres capas sobre un backend como servicio (Supabase), con n8n co
        │ HTTPS            │ HTTPS
        ▼                  ▼
 ┌─────────────────────────────────────┐
-│ App web · React + TypeScript + Vite │  Vercel o Netlify
+│ App web · React + TypeScript + Vite │  Vercel
 │ cuestionario, puntaje, perfil, panel│
 └──────────────────┬──────────────────┘
                    │ supabase-js (clave anónima + sesión)
@@ -20,11 +20,11 @@ Arquitectura de tres capas sobre un backend como servicio (Supabase), con n8n co
 │ Supabase                            │
 │ Auth · PostgreSQL con RLS           │
 └──────────────────┬──────────────────┘
-                   │ Database Webhook al insertar en `evaluaciones`
+                   │ trigger pg_net al insertar en `evaluaciones`
                    ▼
 ┌─────────────────────────────────────┐      ┌─────────────────┐
-│ n8n Cloud · ovp-borrador-informe    │─────►│ Proveedor de IA │
-│ perfil → prompt → validación → guardar│◄────│ (JSON)          │
+│ n8n Cloud · ovp-borrador-informe    │─────►│ OpenAI          │
+│ perfil → IA → validación → guardar  │◄─────│ gpt-4o-mini     │
 └──────────────────┬──────────────────┘      └─────────────────┘
                    │ clave de servicio (solo en n8n)
                    ▼
@@ -52,7 +52,14 @@ El diagrama final se exporta como `docs/arquitectura.png`.
 | `evaluaciones` | `estudiante_codigo`, año, respuestas y puntajes (JSONB) | Estudiante: inserta y lee las suyas. DECE: lee todas |
 | `informes` | `evaluacion_id` (único), contenido JSON, estado, `aprobado_por`, fecha | DECE: lee y actualiza. Estudiante: lee el suyo solo si está aprobado |
 
-Estados de `informes`: `pendiente` → `borrador` o `redaccion_manual` → `aprobado`.
+Estados de `informes`: `pendiente` → `borrador` o `redaccion_manual` → `aprobado`. El DECE puede redactar a mano desde cualquier estado previo a `aprobado`.
+
+## Reglas en la base de datos
+
+- `normalizar_evaluacion` (antes de insertar): recalcula puntajes y código RIASEC a partir de las 36 respuestas con las mismas reglas de `puntaje.ts`, y fija el año lectivo y el curso. El cliente no puede guardar valores falsos.
+- Índice único: una evaluación real por estudiante y año.
+- `crear_informe_pendiente` y `avisar_n8n` (después de insertar): crean el informe y llaman a n8n con `pg_net`. La URL y el secreto viven en el esquema `privado`, que la API no expone.
+- `perfil_para_informe` y `guardar_informe`: solo las ejecuta `service_role` (n8n).
 
 ## Estructura del código
 
@@ -69,8 +76,11 @@ src/
 supabase/migrations/     esquema y políticas RLS
 data/                    seed y generador del historial sintético
 n8n/                     workflows exportados
-tests/                   unit, e2e
+scripts/                 prueba de humo del flujo con n8n
+tests/e2e/               pruebas Playwright del flujo principal
 ```
+
+Las pruebas unitarias viven junto al código (`*.test.ts`).
 
 ## Requisitos de calidad
 
