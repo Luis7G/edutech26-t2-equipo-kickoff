@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { AreaTexto, Boton, Campo, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { limpiarParaAprobar, type ContenidoInforme } from '../../types/informe'
@@ -8,6 +8,7 @@ import { describirEvidencia, type FuentesEvidencia } from './evidencias'
 type Props = {
   informeId: string
   evaluacionId: string
+  actualizadoEn: string
   estado: EstadoInforme
   inicial: ContenidoInforme
   modelo: string | null
@@ -16,7 +17,12 @@ type Props = {
   onGuardado: () => Promise<void>
 }
 
-const FODA = ['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const
+const FODA = [
+  { clave: 'fortalezas', titulo: 'Fortalezas', color: 'border-exito/25 bg-exito-suave' },
+  { clave: 'oportunidades', titulo: 'Oportunidades', color: 'border-marca/25 bg-marca-suave' },
+  { clave: 'debilidades', titulo: 'Debilidades', color: 'border-aviso/25 bg-aviso-suave' },
+  { clave: 'amenazas', titulo: 'Amenazas', color: 'border-alerta/25 bg-alerta-suave' },
+] as const
 const PESTANAS = [
   { id: 'resumen', texto: 'Resumen y señales' },
   { id: 'fortalezas', texto: 'Fortalezas y áreas' },
@@ -24,10 +30,9 @@ const PESTANAS = [
   { id: 'sesion', texto: 'Sesión individual' },
 ] as const
 type Pestana = (typeof PESTANAS)[number]['id']
-const lineas = (texto: string) => texto.split('\n')
 
 function Evidencias({ ids, fuentes }: { ids: string[]; fuentes: FuentesEvidencia }) {
-  if (ids.length === 0) return null
+  if (ids.length === 0) return <p className="mt-2 text-sm text-tinta-2">Sin evidencias vinculadas.</p>
   return (
     <ul className="mt-2 grid gap-2 md:grid-cols-2">
       {[...new Set(ids)].map((id) => {
@@ -43,193 +48,262 @@ function Evidencias({ ids, fuentes }: { ids: string[]; fuentes: FuentesEvidencia
   )
 }
 
-function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
-  return <button type="button" className="text-sm font-medium text-acento hover:underline" onClick={onClick}>+ {texto}</button>
+function TarjetaEvidencia({ children, ids, fuentes }: { children: ReactNode; ids: string[]; fuentes: FuentesEvidencia }) {
+  return (
+    <article className="space-y-4 rounded-xl border border-linea bg-fondo p-4">
+      {children}
+      <details className="border-t border-linea pt-3">
+        <summary className="w-fit cursor-pointer rounded-lg px-1 py-1 font-semibold text-marca-oscuro">En qué se basa</summary>
+        <Evidencias ids={ids} fuentes={fuentes} />
+      </details>
+    </article>
+  )
 }
 
-export function EditorInforme({ informeId, evaluacionId, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
-  const [c, setC] = useState<ContenidoInforme>(inicial)
-  const [accion, setAccion] = useState<'aprobar' | 'regenerar' | null>(null)
-  const [confirmar, setConfirmar] = useState(false)
-  const botonRegenerar = useRef<HTMLButtonElement>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
-  const aprobado = estado === 'aprobado'
-  const [pestana, setPestana] = useState<Pestana>('resumen')
+function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
+  return (
+    <Boton type="button" variante="secundario" onClick={onClick}>
+      <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d="M9 3v12M3 9h12" strokeLinecap="round" />
+      </svg>
+      {texto}
+    </Boton>
+  )
+}
 
-  async function aprobar() {
-    setAccion('aprobar')
+export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
+  const [c, setC] = useState(inicial)
+  const [guardado, setGuardado] = useState(inicial)
+  const [version, setVersion] = useState(actualizadoEn)
+  const [accion, setAccion] = useState<'aprobar' | 'guardar' | 'regenerar' | null>(null)
+  const [confirmar, setConfirmar] = useState(false)
+  const [aviso, setAviso] = useState<{ error: boolean; texto: string } | null>(null)
+  const [pestana, setPestana] = useState<Pestana>('resumen')
+  const botonRegenerar = useRef<HTMLButtonElement>(null)
+  const aprobado = estado === 'aprobado'
+  const ocupado = accion !== null
+  const sinGuardar = c !== guardado
+
+  function cambiar(datos: Partial<ContenidoInforme>) {
+    setC((anterior) => ({ ...anterior, ...datos }))
     setAviso(null)
-    const limpio = limpiarParaAprobar(c)
-    const { data: usuario } = await supabase.auth.getUser()
+  }
+
+  async function guardar(aprobar: boolean) {
+    setAccion(aprobar ? 'aprobar' : 'guardar')
+    setAviso(null)
+    const contenido = aprobar ? limpiarParaAprobar(c) : c
     const ahora = new Date().toISOString()
-    const { error } = await supabase.from('informes').update({
-      contenido: limpio, estado: 'aprobado', tiene_senales: limpio.senales.length > 0,
-      aprobado_por: usuario.user?.id, aprobado_en: ahora, actualizado_en: ahora,
-    }).eq('id', informeId)
-    if (error) setAviso('No se pudo aprobar. Intenta de nuevo.')
-    else await onGuardado()
-    setAccion(null)
+    const cambios = { contenido, tiene_senales: contenido.senales.length > 0, actualizado_en: ahora }
+    try {
+      const { data: usuario, error: errorUsuario } = aprobar ? await supabase.auth.getUser() : { data: null, error: null }
+      if (aprobar && (errorUsuario || !usuario?.user)) {
+        setAviso({ error: true, texto: 'Vuelve a iniciar sesión para aprobar el informe.' })
+        return
+      }
+      const { data, error } = await supabase.from('informes').update(aprobar
+        ? { ...cambios, estado: 'aprobado', aprobado_por: usuario?.user?.id, aprobado_en: ahora }
+        : cambios,
+      ).eq('id', informeId).eq('estado', estado).eq('actualizado_en', version).select('actualizado_en').maybeSingle()
+      if (error) {
+        setAviso({ error: true, texto: aprobar ? 'No se pudo aprobar el informe. Intenta de nuevo.' : 'No se pudieron guardar los cambios. Intenta de nuevo.' })
+      } else if (!data) {
+        setAviso({ error: true, texto: 'El informe cambió en otra sesión. Copia tus cambios antes de actualizar la página.' })
+      } else if (aprobar) {
+        await onGuardado()
+      } else {
+        setVersion(data.actualizado_en)
+        setGuardado(c)
+        setAviso({ error: false, texto: 'Cambios guardados' })
+      }
+    } finally {
+      setAccion(null)
+    }
   }
 
   async function regenerar() {
     setAccion('regenerar')
     setAviso(null)
-    const { error } = await supabase.rpc('regenerar_informe', { p_evaluacion_id: evaluacionId })
-    if (error) {
-      setAviso('No se pudo solicitar una nueva propuesta. Intenta de nuevo.')
-    } else {
-      await onGuardado()
-      setConfirmar(false)
+    try {
+      const { error } = await supabase.rpc('regenerar_informe', { p_evaluacion_id: evaluacionId })
+      if (error) setAviso({ error: true, texto: 'No se pudo solicitar una nueva propuesta. Intenta de nuevo.' })
+      else {
+        await onGuardado()
+        setConfirmar(false)
+      }
+    } finally {
+      setAccion(null)
     }
-    setAccion(null)
   }
 
+  const ayudaPropuesta = 'Reemplaza el contenido actual por una nueva propuesta. Tus cambios no guardados se perderán.'
+
   return (
-    <Tarjeta className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1.5">
+    <Tarjeta className="min-w-0 space-y-6">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Titulo>Informe de Orientación Vocacional y Profesional</Titulo>
-        {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">Propuesta generada con IA</Etiqueta></span>}
-        {estado === 'aprobado' && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
+          {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">Propuesta generada con IA</Etiqueta></span>}
+          {aprobado && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
         </div>
+        <p className="text-tinta-2">La inteligencia artificial (IA) redacta la propuesta. El equipo de Consejería Estudiantil revisa la evidencia, edita el texto y aprueba el informe para compartirlo con el estudiante.</p>
         <div className="flex flex-wrap gap-3">
-          {estado !== 'pendiente' && (
-            <Boton ref={botonRegenerar} variante="secundario" type="button" disabled={accion !== null} aria-expanded={confirmar}
-              onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
-              Generar nueva propuesta
-            </Boton>
-          )}
           {!aprobado && (
-            <Boton type="button" onClick={aprobar} disabled={accion !== null || confirmar || c.resumen.trim() === ''}>
-              {accion === 'aprobar' ? 'Aprobando…' : 'Aprobar informe'}
+            <>
+              <Boton type="button" variante="secundario" onClick={() => guardar(false)} disabled={ocupado || confirmar || !sinGuardar}>
+                {accion === 'guardar' ? 'Guardando…' : 'Guardar cambios'}
+              </Boton>
+              <Boton type="button" onClick={() => guardar(true)} disabled={ocupado || confirmar || !c.resumen.trim()}>
+                {accion === 'aprobar' ? 'Aprobando…' : 'Aprobar informe'}
+              </Boton>
+            </>
+          )}
+          {estado !== 'pendiente' && (
+            <Boton ref={botonRegenerar} variante="secundario" type="button" disabled={ocupado} aria-expanded={confirmar}
+              aria-describedby="ayuda-propuesta" onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
+              Pedir nueva propuesta a la IA
             </Boton>
           )}
         </div>
+        {estado !== 'pendiente' && <p id="ayuda-propuesta" className="text-sm text-tinta-2">{ayudaPropuesta}</p>}
       </div>
 
       {confirmar && (
         <div className="space-y-3 rounded-xl border border-aviso/30 bg-aviso-suave p-4">
-          <p>La nueva propuesta reemplazará el informe actual y sus cambios. {aprobado && 'El estudiante dejará de ver el informe hasta que apruebes la nueva versión.'}</p>
+          <p>{aprobado ? 'El estudiante dejará de ver el informe hasta que apruebes la nueva versión.' : 'Confirma que quieres reemplazar esta propuesta.'}</p>
           <div className="flex flex-wrap gap-3">
-            <Boton type="button" onClick={regenerar} disabled={accion !== null}>{accion === 'regenerar' ? 'Solicitando…' : 'Confirmar nueva propuesta'}</Boton>
-            <Boton type="button" variante="secundario" disabled={accion !== null}
+            <Boton type="button" onClick={regenerar} disabled={ocupado}>{accion === 'regenerar' ? 'Solicitando…' : 'Confirmar nueva propuesta'}</Boton>
+            <Boton type="button" variante="secundario" disabled={ocupado}
               onClick={() => { setConfirmar(false); setAviso(null); botonRegenerar.current?.focus() }}>Cancelar</Boton>
           </div>
         </div>
       )}
-      {aviso && <p className="text-sm text-alerta" role="alert">{aviso}</p>}
+      {aviso && <p className={aviso.error ? 'text-sm text-alerta' : 'text-sm font-semibold text-exito'} role={aviso.error ? 'alert' : 'status'}>{aviso.texto}</p>}
 
-      {estado === 'pendiente' && (
-        <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2" role="status">
-          Estamos integrando el perfil y preparando la propuesta de informe. Aparecerá aquí en unos segundos; si prefieres, puedes empezar a redactarlo a mano.
-        </p>
-      )}
+      {estado === 'pendiente' && <p className="rounded-xl bg-fondo p-3 text-sm text-tinta-2" role="status">La IA está preparando la propuesta. Al llegar, reemplazará el contenido pendiente.</p>}
       {estado === 'redaccion_manual' && (
-        <p className="rounded-xl bg-aviso-suave p-3 text-sm text-aviso" role="status">
-          No fue posible generar una propuesta automática{error ? ` (${error})` : ''}. Los puntajes y la evidencia siguen disponibles para que redactes el informe.
+        <p className="rounded-xl bg-aviso-suave p-3 text-sm text-aviso" role="status" title={error ?? undefined}>
+          La IA no pudo generar la propuesta. Puedes redactar el informe con los puntajes y la evidencia del perfil.
         </p>
       )}
 
-      <div className="flex gap-1 overflow-x-auto rounded-2xl bg-hundido p-1" role="tablist" aria-label="Secciones del informe">
-        {PESTANAS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={pestana === t.id} onClick={() => setPestana(t.id)}
-            className={`flex-1 shrink-0 rounded-xl px-3 py-2 text-sm font-semibold transition ${pestana === t.id ? 'bg-superficie text-tinta shadow-(--shadow-suave)' : 'text-tinta-2 hover:text-tinta'}`}>
-            {t.texto}{t.id === 'resumen' && c.senales.length > 0 && <span className="ml-1.5 rounded-full bg-alerta px-1.5 text-xs text-white">{c.senales.length}</span>}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-hundido p-1 sm:grid-cols-4" role="tablist" aria-label="Secciones del informe">
+        {PESTANAS.map((t, i) => (
+          <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-controls="contenido-informe" aria-selected={pestana === t.id}
+            tabIndex={pestana === t.id ? 0 : -1} onClick={() => setPestana(t.id)}
+            onKeyDown={(evento) => {
+              const paso = evento.key === 'ArrowLeft' ? -1 : evento.key === 'ArrowRight' ? 1 : 0
+              if (!paso) return
+              evento.preventDefault()
+              const siguiente = PESTANAS[(i + paso + PESTANAS.length) % PESTANAS.length]
+              setPestana(siguiente.id)
+              evento.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#tab-${siguiente.id}`)?.focus()
+            }}
+            className="min-h-11 rounded-lg px-2 py-2 text-sm font-semibold text-tinta-2 hover:text-tinta aria-selected:bg-superficie aria-selected:text-tinta">
+            {t.texto}
+            {t.id === 'resumen' && c.senales.length > 0 && <span className="ml-1.5 rounded-full bg-alerta px-1.5 text-xs text-white">{c.senales.length}</span>}
           </button>
         ))}
       </div>
 
-      {pestana === 'resumen' && (
-        <div className="space-y-6">
-      {c.senales.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-lg font-bold">Señales para conversar</h3>
-          <ul className="space-y-3">
-            {c.senales.map((s, i) => (
-              <li key={i} className={`space-y-3 rounded-xl border p-4 ${s.prioridad === 'alta' ? 'border-alerta/25 bg-alerta-suave' : 'border-aviso/25 bg-aviso-suave'}`}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Etiqueta tono={s.prioridad === 'alta' ? 'alerta' : 'aviso'}>Prioridad {s.prioridad}</Etiqueta>
-                  {!aprobado && <Boton type="button" variante="secundario" disabled={accion !== null} onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })}>Descartar</Boton>}
-                </div>
-                <h4 className="text-lg font-bold break-words">{s.texto}</h4>
-                <Evidencias ids={s.evidencias} fuentes={fuentes} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div id="contenido-informe" role="tabpanel" aria-labelledby={`tab-${pestana}`}>
+        <fieldset disabled={aprobado || ocupado || confirmar} className="min-w-0 space-y-6">
+          {pestana === 'resumen' && (
+            <>
+              {c.senales.length > 0 && (
+                <section className="space-y-3">
+                  <Titulo nivel={3}>Señales para conversar</Titulo>
+                  <ul className="space-y-3">
+                    {c.senales.map((senal, i) => (
+                      <li key={i} className={`space-y-3 rounded-xl border p-4 ${senal.prioridad === 'alta' ? 'border-alerta/25 bg-alerta-suave' : 'border-aviso/25 bg-aviso-suave'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <Etiqueta tono={senal.prioridad === 'alta' ? 'alerta' : 'aviso'}>Prioridad {senal.prioridad}</Etiqueta>
+                          {!aprobado && <Boton type="button" variante="secundario" onClick={() => cambiar({ senales: c.senales.filter((_, j) => j !== i) })}>Descartar</Boton>}
+                        </div>
+                        <h4 className="text-lg font-bold break-words">{senal.texto}</h4>
+                        <Evidencias ids={senal.evidencias} fuentes={fuentes} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <label className="block space-y-1.5">
+                <span className="font-semibold">Resumen</span>
+                <AreaTexto rows={4} value={c.resumen} onChange={(e) => cambiar({ resumen: e.target.value })} />
+              </label>
+            </>
+          )}
 
-      <label className="block space-y-1">
-        <Titulo nivel={3}>Resumen</Titulo>
-        <AreaTexto rows={4} value={c.resumen} disabled={aprobado} onChange={(e) => setC({ ...c, resumen: e.target.value })} />
-      </label>
+          {pestana === 'fortalezas' && (
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+              <section className="space-y-3">
+                <Titulo nivel={3}>Fortalezas</Titulo>
+                {c.fortalezas.map((f, i) => (
+                  <TarjetaEvidencia key={i} ids={f.evidencias} fuentes={fuentes}>
+                    <h4 className="text-lg font-bold">Fortaleza {i + 1}</h4>
+                    <label className="block space-y-1"><span className="text-sm font-semibold">Descripción de la fortaleza {i + 1}</span>
+                      <AreaTexto rows={2} value={f.texto} onChange={(e) => cambiar({ fortalezas: c.fortalezas.map((x, j) => i === j ? { ...x, texto: e.target.value } : x) })} />
+                    </label>
+                  </TarjetaEvidencia>
+                ))}
+                {!aprobado && <Agregar texto="Agregar fortaleza" onClick={() => cambiar({ fortalezas: [...c.fortalezas, { texto: '', evidencias: [] }] })} />}
+              </section>
+              <section className="space-y-3">
+                <Titulo nivel={3}>Áreas para explorar</Titulo>
+                {c.areas_para_explorar.map((a, i) => (
+                  <TarjetaEvidencia key={i} ids={a.evidencias} fuentes={fuentes}>
+                    <label className="block space-y-1"><span className="text-sm font-semibold">Nombre del área {i + 1}</span>
+                      <Campo className="font-bold !text-lg" value={a.area} onChange={(e) => cambiar({ areas_para_explorar: c.areas_para_explorar.map((x, j) => i === j ? { ...x, area: e.target.value } : x) })} />
+                    </label>
+                    <label className="block space-y-1"><span className="text-sm font-semibold">Descripción del área {i + 1}</span>
+                      <AreaTexto rows={2} value={a.por_que} onChange={(e) => cambiar({ areas_para_explorar: c.areas_para_explorar.map((x, j) => i === j ? { ...x, por_que: e.target.value } : x) })} />
+                    </label>
+                  </TarjetaEvidencia>
+                ))}
+                {!aprobado && <Agregar texto="Agregar área" onClick={() => cambiar({ areas_para_explorar: [...c.areas_para_explorar, { area: '', por_que: '', evidencias: [] }] })} />}
+              </section>
+            </div>
+          )}
 
-        </div>
-      )}
-      {pestana === 'fortalezas' && (
-        <div className="space-y-6">
-      <section className="space-y-2">
-        <Titulo nivel={3}>Fortalezas</Titulo>
-        {c.fortalezas.map((f, i) => (
-          <div key={i}>
-            <Campo value={f.texto} disabled={aprobado} aria-label={`Fortaleza ${i + 1}`} onChange={(e) => setC({ ...c, fortalezas: c.fortalezas.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)) })} />
-            <Evidencias ids={f.evidencias} fuentes={fuentes} />
-          </div>
-        ))}
-        {!aprobado && <Agregar texto="Agregar fortaleza" onClick={() => setC({ ...c, fortalezas: [...c.fortalezas, { texto: '', evidencias: [] }] })} />}
-      </section>
+          {pestana === 'foda' && (
+            <section className="space-y-3">
+              <Titulo nivel={3}>Fortalezas, oportunidades, debilidades y amenazas (FODA)</Titulo>
+              {!aprobado && <p className="text-sm text-tinta-2">Escribe un elemento por línea en cada cuadrante.</p>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {FODA.map(({ clave, titulo, color }) => (
+                  <label key={clave} className={`block space-y-2 rounded-xl border p-4 ${color}`}>
+                    <span className="text-lg font-bold">{titulo}</span>
+                    <AreaTexto rows={4} value={c.foda[clave].join('\n')} onChange={(e) => cambiar({ foda: { ...c.foda, [clave]: e.target.value.split('\n') } })} />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
 
-      <section className="space-y-2">
-        <Titulo nivel={3}>Áreas para explorar</Titulo>
-        {c.areas_para_explorar.map((a, i) => (
-          <div key={i} className="space-y-1">
-            <Campo className="font-semibold" value={a.area} disabled={aprobado} placeholder="Área" aria-label={`Área ${i + 1}`} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, area: e.target.value } : x)) })} />
-            <AreaTexto rows={2} value={a.por_que} disabled={aprobado} placeholder="¿Por qué?" aria-label={`Motivo del área ${i + 1}`} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, por_que: e.target.value } : x)) })} />
-            <Evidencias ids={a.evidencias} fuentes={fuentes} />
-          </div>
-        ))}
-        {!aprobado && <Agregar texto="Agregar área" onClick={() => setC({ ...c, areas_para_explorar: [...c.areas_para_explorar, { area: '', por_que: '', evidencias: [] }] })} />}
-      </section>
-
-        </div>
-      )}
-      {pestana === 'foda' && (
-        <div className="space-y-6">
-      <section className="space-y-2">
-        <Titulo nivel={3}>Fortalezas, oportunidades, debilidades y amenazas (FODA)</Titulo>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {FODA.map((k) => (
-            <label key={k} className="block space-y-1">
-              <span className="text-xs font-medium uppercase tracking-wide text-tinta-3">{k}</span>
-              <AreaTexto rows={3} value={c.foda[k].join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, foda: { ...c.foda, [k]: lineas(e.target.value) } })} />
-            </label>
-          ))}
-        </div>
-        <span className="text-xs text-tinta-3">Un elemento por línea.</span>
-      </section>
-
-        </div>
-      )}
-      {pestana === 'sesion' && (
-        <div className="space-y-6">
-      <label className="block space-y-1">
-        <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
-        <AreaTexto rows={5} value={c.preguntas_sesion.join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, preguntas_sesion: lineas(e.target.value) })} />
-        <span className="text-xs text-tinta-3">Una pregunta por línea.</span>
-      </label>
-
-      <label className="block space-y-1">
-        <Titulo nivel={3}>Ajustes para la sesión</Titulo>
-        <AreaTexto rows={2} value={c.ajustes_sesion} disabled={aprobado} onChange={(e) => setC({ ...c, ajustes_sesion: e.target.value })} />
-      </label>
-
-        </div>
-      )}
-      {!aprobado && (
-        <div className="flex flex-col items-end gap-2 border-t border-linea pt-4">
-          <p className="text-xs text-tinta-3">Al aprobar, el estudiante podrá ver su resumen y sus áreas para explorar.</p>
-        </div>
-      )}
+          {pestana === 'sesion' && (
+            <>
+              <section className="space-y-3">
+                <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
+                <ol className="space-y-3">
+                  {c.preguntas_sesion.map((pregunta, i) => (
+                    <li key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-linea bg-fondo p-4">
+                      <label className="min-w-0 flex-1 basis-48 space-y-1"><span className="text-sm font-semibold">Pregunta {i + 1}</span>
+                        <AreaTexto rows={2} value={pregunta} onChange={(e) => cambiar({ preguntas_sesion: c.preguntas_sesion.map((x, j) => i === j ? e.target.value : x) })} />
+                      </label>
+                      {!aprobado && <Boton type="button" variante="secundario" aria-label={`Quitar pregunta ${i + 1}`} onClick={() => cambiar({ preguntas_sesion: c.preguntas_sesion.filter((_, j) => i !== j) })}>Quitar</Boton>}
+                    </li>
+                  ))}
+                </ol>
+                {!aprobado && <Agregar texto="Agregar pregunta" onClick={() => cambiar({ preguntas_sesion: [...c.preguntas_sesion, ''] })} />}
+              </section>
+              <label className="block space-y-1">
+                <span className="font-semibold">Ajustes para la sesión</span>
+                <AreaTexto rows={3} value={c.ajustes_sesion} onChange={(e) => cambiar({ ajustes_sesion: e.target.value })} />
+              </label>
+            </>
+          )}
+        </fieldset>
+      </div>
     </Tarjeta>
   )
 }

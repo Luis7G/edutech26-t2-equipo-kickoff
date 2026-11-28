@@ -38,6 +38,10 @@ function Rutas() {
       <Route path="*" element={<Navigate to="/dece" replace />} />
     </Routes>
   )
+      <Route path="/dece/:codigo/asistencia" element={<PerfilDece detalle="asistencia" />} />
+      <Route path="/dece/:codigo/notas" element={<PerfilDece detalle="notas" />} />
+      <Route path="/dece/:codigo/intereses" element={<PerfilDece detalle="intereses" />} />
+      <Route path="/dece/:codigo/observaciones" element={<PerfilDece detalle="observaciones" />} />
 }
 
 export default function App() {

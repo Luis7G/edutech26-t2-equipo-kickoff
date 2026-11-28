@@ -85,19 +85,51 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   await expect(dece.getByRole('heading', { name: 'Casos para acompañar' })).toBeVisible()
   await dece.getByRole('link', { name: new RegExp(CODIGO) }).click()
   await expect(dece.getByText(/Propuesta generada con IA/)).toBeVisible({ timeout: 90_000 })
-  for (const [tarjeta, detalle] of [
-    ['Asistencia', 'Presentes'],
-    ['Promedio general', 'Matemática'],
-    ['Intereses actuales', 'El modelo de Holland'],
-    ['Observaciones docentes', 'Docente de'],
+  for (const [tarjeta, ruta, titulo, detalle] of [
+    ['Asistencia', 'asistencia', 'Asistencia', 'Totales del mes'],
+    ['Promedio general', 'notas', 'Notas por materia', 'Primer quimestre'],
+    ['Intereses actuales', 'intereses', 'Intereses actuales', 'Trayectoria por año lectivo'],
+    ['Observaciones docentes', 'observaciones', 'Observaciones docentes', 'Docente de'],
   ]) {
-    const indicador = dece.getByRole('button', { name: new RegExp(`^${tarjeta}`) })
-    await indicador.click()
-    await expect(indicador).toHaveAttribute('aria-expanded', 'true')
-    await expect(dece.getByRole('region', { name: new RegExp(`^${tarjeta}`) }).getByText(detalle, { exact: false }).first()).toBeVisible()
+    await dece.getByRole('link', { name: new RegExp(`^${tarjeta}`) }).click()
+    await expect(dece).toHaveURL(`/dece/${CODIGO}/${ruta}`)
+    await expect(dece.getByRole('heading', { name: titulo, exact: true })).toBeVisible()
+    if (ruta !== 'observaciones') await expect(dece.getByText(detalle, { exact: false }).first()).toBeVisible()
+    if (ruta === 'asistencia') {
+      const mes = dece.getByLabel('Mes de asistencia')
+      await expect(mes).toHaveValue('2025-12')
+      await mes.selectOption('2025-09')
+      await expect(dece.getByRole('table', { name: /septiembre de 2025/ })).toBeVisible()
+    }
+    if (ruta === 'observaciones') {
+      await dece.getByLabel('Año lectivo').selectOption('2025-2026')
+      await expect(dece.getByRole('heading', { name: /Docente de/ }).first()).toBeVisible()
+      await expect(dece.getByLabel('Docente').getByRole('option').first()).toHaveText('Todos los docentes')
+    }
+    await dece.getByRole('link', { name: 'Volver al perfil' }).click()
   }
+
+  const resumen = 'El estudiante mostró interés en resolver problemas y trabajar en grupo.'
+  await dece.getByRole('textbox', { name: 'Resumen', exact: true }).fill(resumen)
   await dece.getByRole('tab', { name: 'Fortalezas y áreas' }).click()
   await expect(dece.getByRole('heading', { name: 'Áreas para explorar' })).toBeVisible()
+  await dece.getByText('En qué se basa', { exact: true }).first().click()
+  await expect(dece.locator('details[open]').first()).toBeVisible()
+  await dece.getByRole('tab', { name: 'FODA' }).click()
+  await expect(dece.getByRole('textbox', { name: 'Oportunidades' })).toBeVisible()
+  await dece.getByRole('tab', { name: 'Sesión individual' }).click()
+  const preguntas = dece.getByRole('textbox', { name: /^Pregunta \d/ })
+  const cantidad = await preguntas.count()
+  await dece.getByRole('button', { name: 'Agregar pregunta' }).click()
+  await expect(preguntas).toHaveCount(cantidad + 1)
+  await preguntas.last().fill('¿Qué actividad te gustaría explorar este mes?')
+  await dece.getByRole('button', { name: `Quitar pregunta ${cantidad + 1}` }).click()
+  await expect(preguntas).toHaveCount(cantidad)
+  await dece.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(dece.getByRole('status').filter({ hasText: 'Cambios guardados' })).toBeVisible()
+  await dece.reload()
+  await expect(dece.getByRole('textbox', { name: 'Resumen', exact: true })).toHaveValue(resumen)
+  await expect(dece.getByText('Propuesta generada con IA', { exact: true })).toBeVisible()
 
   // F5: aprobar y que el estudiante lo vea.
   await dece.getByRole('button', { name: 'Aprobar informe' }).click()
@@ -112,11 +144,11 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   await page.getByRole('button', { name: 'Mi perfil' }).click()
   await expect(page.getByRole('button', { name: 'Mensaje de tu consejería', exact: true })).toBeVisible()
 
-  await dece.getByRole('button', { name: 'Generar nueva propuesta' }).click()
+  await dece.getByRole('button', { name: 'Pedir nueva propuesta a la IA' }).click()
   await expect(dece.getByText(/El estudiante dejará de ver el informe/)).toBeVisible()
   await dece.getByRole('button', { name: 'Cancelar', exact: true }).click()
   await expect(dece.getByText('Aprobado por el DECE')).toBeVisible()
-  await dece.getByRole('button', { name: 'Generar nueva propuesta' }).click()
+  await dece.getByRole('button', { name: 'Pedir nueva propuesta a la IA' }).click()
   await dece.getByRole('button', { name: 'Confirmar nueva propuesta' }).click()
   await expect(dece.getByText('Aprobado por el DECE')).toHaveCount(0)
   await expect(dece.getByText('Propuesta generada con IA', { exact: true })).toBeVisible({ timeout: 90_000 })

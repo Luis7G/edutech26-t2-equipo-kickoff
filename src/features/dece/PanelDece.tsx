@@ -92,7 +92,7 @@ export function PanelDece() {
         <Tarjeta className="space-y-5">
           <div className="space-y-1">
             <Titulo>Intereses predominantes por curso</Titulo>
-            <p className="text-sm text-tinta-2">Interés principal de cada actividad registrada en el modelo de Holland (RIASEC): Realista, Investigador, Artístico, Social, Emprendedor y Convencional.</p>
+            <p className="text-sm text-tinta-2">Interés principal de cada actividad registrada en el modelo de Holland (RIASEC).</p>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por interés">
             {ORDEN_DIMENSIONES.map((d) => (
