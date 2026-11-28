@@ -16,6 +16,7 @@ export const USUARIOS_DEMO = [
   { email: 'dece@demo.ovp', clave: 'demo-dece-2026', rol: 'dece', estudiante_codigo: null, docente_codigo: null },
   { email: 'est082@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-082', docente_codigo: null },
   { email: 'est014@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-014', docente_codigo: null },
+  { email: 'est234@demo.ovp', clave: 'demo-est-2026', rol: 'estudiante', estudiante_codigo: 'EST-234', docente_codigo: null },
   { email: 'docente@demo.ovp', clave: 'demo-doc-2026', rol: 'docente', estudiante_codigo: null, docente_codigo: 'DOC-02' },
 ] as const
 
