@@ -1,22 +1,7 @@
-# Uso de inteligencia artificial
+# Uso de IA
 
-Declaración inicial. Completar durante el desarrollo con las herramientas realmente utilizadas, las tareas asistidas y la revisión humana aplicada.
+- **Meta AI** apoyó la investigación exploratoria inicial de OVP Digital.
+- **Codex** ayudó a revisar el informe de investigación, preparar la planificación inicial y redactar documentación del repositorio.
+- La demo podrá usar IA para preparar borradores explicables a partir de datos sintéticos; cualquier informe requiere revisión, corrección y validación del profesional del DECE.
 
-## Uso previsto
-
-- Apoyo a la organización y redacción de la planificación inicial.
-- Si se integra IA en la demo, limitarla a ordenar evidencias o proponer un borrador explicable. Un profesional del DECE debe revisar y validar cualquier informe.
-
-## Límites
-
-- No introducir datos personales o sensibles en servicios de IA.
-- No usar IA para diagnosticar, etiquetar, excluir opciones ni tomar decisiones por un estudiante.
-- Indicar al usuario cuándo un texto es generado o asistido y conservar trazabilidad de la revisión humana.
-
-## Registro de uso real
-
-| Herramienta/modelo | Tarea | Datos utilizados | Revisión realizada |
-|---|---|---|---|
-| Asistente de IA (Codex) | Borrador de planificación y estructura documental del repositorio | Guías de la hackathon e informe OVP proporcionados para esta tarea; sin datos de estudiantes | La persona responsable del equipo debe revisar y aprobar el contenido antes de presentarlo como planificación final. |
-
-Completar la tabla durante el desarrollo para reflejar fielmente todo uso de IA del equipo y reemplazar la herramienta indicada si el equipo prefiere registrar el nombre/modelo exacto disponible en su historial.
+No se incluyeron datos personales de estudiantes en estos usos. Completar esta declaración durante el desarrollo con herramientas, tareas, datos y revisión humana realmente utilizados por el equipo.
