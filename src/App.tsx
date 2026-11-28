@@ -4,7 +4,9 @@ import { Cargando } from './components/ui'
 import { Login } from './features/auth/Login'
 import { ProveedorSesion, useSesion } from './features/auth/sesion'
 import { Cola } from './features/dece/Cola'
+import { PanelDece } from './features/dece/PanelDece'
 import { PerfilDece } from './features/dece/PerfilDece'
+import { PanelDocente } from './features/docente/PanelDocente'
 import { PanelEstudiante } from './features/estudiante/PanelEstudiante'
 
 function Rutas() {
@@ -20,9 +22,18 @@ function Rutas() {
       </Routes>
     )
   }
+  if (perfil.rol === 'docente' && perfil.docente_codigo) {
+    return (
+      <Routes>
+        <Route path="/docente" element={<PanelDocente docenteCodigo={perfil.docente_codigo} />} />
+        <Route path="*" element={<Navigate to="/docente" replace />} />
+      </Routes>
+    )
+  }
   return (
     <Routes>
-      <Route path="/dece" element={<Cola />} />
+      <Route path="/dece" element={<PanelDece />} />
+      <Route path="/dece/casos" element={<Cola />} />
       <Route path="/dece/:codigo" element={<PerfilDece />} />
       <Route path="*" element={<Navigate to="/dece" replace />} />
     </Routes>

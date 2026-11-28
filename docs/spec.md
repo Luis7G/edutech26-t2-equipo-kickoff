@@ -108,6 +108,23 @@ Escenario: borrador no disponible
   Y puede redactar el informe a mano
 ```
 
+## F6 · Observaciones docentes
+
+```gherkin
+Escenario: el docente registra una observación
+  Dado un docente con sesión iniciada
+  Cuando elige a un estudiante y escribe una observación de 5 a 600 caracteres
+  Entonces la observación queda registrada con su código de docente y la fecha de hoy
+  Y aparece en el perfil que revisa el DECE y en el siguiente informe
+
+Escenario: el docente no puede suplantar a otro
+  Dado un docente con código DOC-02
+  Cuando intenta registrar una observación con el código DOC-05
+  Entonces la base de datos la rechaza
+```
+
+**Reglas:** el docente ve la lista de estudiantes, pero no sus notas, asistencia, informes ni observaciones de otros docentes (RLS). Las frases sugeridas describen conductas observables, no diagnósticos.
+
 ## Fuera de esta especificación
 
-Modo sin conexión, registro de observaciones desde la interfaz, resumen para la familia e integración con sistemas reales.
+Modo sin conexión, resumen para la familia, acceso con Google institucional e integración con sistemas reales.
