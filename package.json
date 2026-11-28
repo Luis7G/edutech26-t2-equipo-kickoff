@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "data:cargar": "bun --env-file=.env.local data/cargar.ts"
+    "data:cargar": "bun --env-file=.env.local data/cargar.ts",
+    "data:precargar": "bun --env-file=.env.local data/precargar-demo.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
