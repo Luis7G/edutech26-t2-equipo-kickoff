@@ -113,7 +113,6 @@ Todos se calculan con reglas fijas, en la base de datos o en la app, y tienen pr
 | Materia en riesgo | Promedio menor a 7 (nota mínima de aprobación del dataset) | Perfil y notas |
 | Participación por curso | Estudiantes con actividad del año ÷ estudiantes del curso | Panorama por curso |
 | Intereses por curso | Actividades cuya dimensión principal es X ÷ actividades del curso × 100 | `resumen.ts` |
-| Alertas automáticas del perfil | Un factor por cada regla que se cumple: asistencia menor a 85 %, alguna materia con promedio menor a 7, al menos una observación docente del año. Prioridad alta con 2 o más factores; media con 1. Se muestran siempre, también si el informe se redacta a mano | `alertas.ts` |
 | Orden de la cola del DECE | 1) propuestas con señales, 2) propuestas sin señales, 3) redacción manual, 4) procesando, 5) aprobados; dentro de cada grupo, lo más reciente primero | `ordenCola.ts` |
 
 ## 7. Glosario

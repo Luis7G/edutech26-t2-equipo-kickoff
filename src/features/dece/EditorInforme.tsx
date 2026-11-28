@@ -29,9 +29,9 @@ const PESTANAS = [
   { id: 'resumen', texto: 'Resumen y señales' },
   { id: 'fortalezas', texto: 'Fortalezas y áreas' },
   { id: 'foda', texto: 'FODA' },
-  { id: 'sesion', texto: 'Guía para la conversación' },
+  // Oculta por ahora: { id: 'sesion', texto: 'Guía para la conversación' },
 ] as const
-type Pestana = (typeof PESTANAS)[number]['id']
+type Pestana = (typeof PESTANAS)[number]['id'] | 'sesion'
 
 function Evidencias({ ids, fuentes }: { ids: string[]; fuentes: FuentesEvidencia }) {
   if (ids.length === 0) return <p className="mt-2 text-sm text-tinta-2">Sin evidencias vinculadas.</p>
@@ -160,19 +160,19 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
           {estado === 'borrador' && <span title={modelo ? `Modelo: ${modelo}` : undefined}><Etiqueta tono="acento">Propuesta generada con IA</Etiqueta></span>}
         </div>
         <p className="text-tinta-2">La inteligencia artificial (IA) redacta la propuesta. El equipo de Consejería Estudiantil revisa la evidencia, edita el texto y aprueba el informe para compartirlo con el estudiante.</p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {!aprobado && (
             <>
-              <Boton type="button" variante="secundario" onClick={() => guardar(false)} disabled={ocupado || confirmar || !sinGuardar}>
-                {accion === 'guardar' ? 'Guardando…' : 'Guardar cambios'}
-              </Boton>
-              <Boton type="button" onClick={() => guardar(true)} disabled={ocupado || confirmar || !c.resumen.trim()}>
+              <Boton type="button" tamano="lg" onClick={() => guardar(true)} disabled={ocupado || confirmar || !c.resumen.trim()}>
                 {accion === 'aprobar' ? 'Aprobando…' : 'Aprobar informe'}
+              </Boton>
+              <Boton type="button" variante="fantasma" onClick={() => guardar(false)} disabled={ocupado || confirmar || !sinGuardar}>
+                {accion === 'guardar' ? 'Guardando…' : 'Guardar cambios'}
               </Boton>
             </>
           )}
           {estado !== 'pendiente' && (
-            <Boton ref={botonRegenerar} variante="secundario" type="button" disabled={ocupado} aria-expanded={confirmar}
+            <Boton ref={botonRegenerar} variante="secundario" type="button" className="sm:ml-auto" disabled={ocupado} aria-expanded={confirmar}
               aria-controls="indicaciones-propuesta" onClick={() => { setConfirmar(!confirmar); setAviso(null) }}>
               Pedir nueva propuesta a la IA
             </Boton>
@@ -301,6 +301,7 @@ export function EditorInforme({ informeId, evaluacionId, actualizadoEn, estado, 
             </section>
           )}
 
+          {/* Pestaña oculta por ahora; para volver a mostrarla, descomenta 'sesion' en PESTANAS. */}
           {pestana === 'sesion' && (
             <section className="space-y-3">
               <Titulo nivel={3}>Preguntas sugeridas para la conversación</Titulo>
