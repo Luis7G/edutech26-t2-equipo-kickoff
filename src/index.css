@@ -1,31 +1,60 @@
+@import '@fontsource-variable/plus-jakarta-sans';
 @import 'tailwindcss';
 
+/*
+ * Brújula · sistema de diseño
+ * - Tipografía fluida: 1rem crece de 16px (móvil) a 20px (pantallas 2K) para que nada se vea diminuto.
+ * - Un color de marca (verde azulado) y seis colores RIASEC para la experiencia del estudiante.
+ */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-fondo: #f5f5f7;
+  --color-fondo: #f4f6f8;
   --color-superficie: #ffffff;
-  --color-linea: #e3e3e8;
-  --color-tinta: #1d1d1f;
-  --color-tinta-2: #5b5b63;
-  --color-tinta-3: #a1a1aa;
+  --color-hundido: #eef2f5;
+  --color-linea: #e1e6ec;
+  --color-tinta: #0f1b2a;
+  --color-tinta-2: #4a5868;
+  --color-tinta-3: #8593a3;
 
+  --color-marca: #0b7a75;
+  --color-marca-oscuro: #075955;
+  --color-marca-suave: #e1f4f2;
+  --color-noche: #0b1f2e;
+
+  /* Compatibilidad con los nombres usados en la primera versión */
   --color-acento: #0b7a75;
-  --color-acento-oscuro: #075b57;
-  --color-acento-suave: #e3f3f1;
+  --color-acento-oscuro: #075955;
+  --color-acento-suave: #e1f4f2;
 
-  --color-alerta: #b42318;
+  --color-alerta: #c0352b;
   --color-alerta-suave: #fdecea;
-  --color-aviso: #9a5b00;
-  --color-aviso-suave: #fff4e0;
-  --color-exito: #1f7a3a;
-  --color-exito-suave: #e6f4ea;
+  --color-aviso: #a45d00;
+  --color-aviso-suave: #fff3df;
+  --color-exito: #1d7a3d;
+  --color-exito-suave: #e4f5ea;
+
+  /* RIASEC */
+  --color-r: #ea7a2f;
+  --color-i: #2f6fea;
+  --color-a: #d6457f;
+  --color-s: #1fa37a;
+  --color-e: #e0a516;
+  --color-c: #7a5ae0;
+
+  --radius-tarjeta: 1.25rem;
+  --shadow-suave: 0 1px 2px rgb(15 27 42 / 0.04), 0 8px 24px -12px rgb(15 27 42 / 0.12);
+  --shadow-elevada: 0 2px 4px rgb(15 27 42 / 0.05), 0 24px 48px -20px rgb(15 27 42 / 0.25);
+
+  --ease-salida: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
+  font-size: clamp(16px, 0.42vw + 10.5px, 20px);
   background: var(--color-fondo);
   color: var(--color-tinta);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -33,9 +62,22 @@ body {
   min-height: 100dvh;
 }
 
+::selection {
+  background: var(--color-marca-suave);
+  color: var(--color-marca-oscuro);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
