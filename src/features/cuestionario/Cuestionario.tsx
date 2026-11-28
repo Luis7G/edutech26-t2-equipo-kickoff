@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Boton } from '../../components/ui'
 import { COLOR_DIMENSION } from './colores'
 import { ESCALA, ORDEN_DIMENSIONES } from './items'
@@ -18,10 +18,11 @@ const HITOS: Record<number, string> = {
 
 type Props = {
   clave: string
+  reinicio: ReactNode
   onEnviar: (respuestas: Respuestas, puntaje: Puntaje) => Promise<void>
 }
 
-export function Cuestionario({ clave, onEnviar }: Props) {
+export function Cuestionario({ clave, onEnviar, reinicio }: Props) {
   const [progreso, setProgreso] = useState(() => recuperarProgreso(clave))
   const [revisando, setRevisando] = useState(false)
   const [direccion, setDireccion] = useState(1)
@@ -150,7 +151,7 @@ export function Cuestionario({ clave, onEnviar }: Props) {
           </Boton>
           {error && <p className="mt-4 text-sm font-semibold text-alerta" role="alert">{error}</p>}
           <div className="mt-2">
-            <Boton type="button" variante="fantasma" tamano="lg" onClick={() => mover(-1)} disabled={enviando}>Revisar respuestas</Boton>
+            <Boton type="button" variante="secundario" tamano="lg" onClick={() => mover(-1)} disabled={enviando}>Revisar respuestas</Boton>
           </div>
         </div>
       ) : (
@@ -188,10 +189,13 @@ export function Cuestionario({ clave, onEnviar }: Props) {
             )}
             <p className="hidden text-xs text-tinta-2 md:block pointer-coarse:hidden">Teclas 1–4 para responder · ← → para navegar</p>
           </div>
-          <div className="mt-2 text-right">
-            <button type="button" className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-tinta-2 underline underline-offset-4" onClick={autocompletar}>Autocompletar</button>
-          </div>
         </>
+      )}
+      {!enviando && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          {!terminado && <button type="button" className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-tinta-2 underline underline-offset-4" onClick={autocompletar}>Autocompletar</button>}
+          {reinicio}
+        </div>
       )}
     </section>
   )

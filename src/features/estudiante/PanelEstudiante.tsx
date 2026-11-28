@@ -5,11 +5,12 @@ import { supabase } from '../../lib/supabase'
 import { leerContenido, type ContenidoInforme } from '../../types/informe'
 import { Cuestionario } from '../cuestionario/Cuestionario'
 import { Resultado } from '../cuestionario/Resultado'
-import { claveProgreso, recuperarProgreso } from '../cuestionario/progreso'
+import { claveProgreso, guardarProgreso, recuperarProgreso } from '../cuestionario/progreso'
 import type { Puntaje, Respuestas } from '../cuestionario/puntaje'
 import { Trayectoria, type EvaluacionResumen } from '../perfil/Trayectoria'
 import { InformeEstudiante } from './InformeEstudiante'
 import { InicioEstudiante } from './InicioEstudiante'
+import { ReinicioActividad } from './ReinicioActividad'
 import './portal.css'
 
 const ANIO_ACTUAL = '2025-2026'
@@ -53,6 +54,8 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
   const [error, setError] = useState(false)
   const [informe, setInforme] = useState<Informe | null>()
   const [errorInforme, setErrorInforme] = useState(false)
+  const [reinicios, setReinicios] = useState(0)
+  const escribiendo = useRef(false)
   const contenido = useRef<HTMLDivElement>(null)
   const solicitada = parametros.get('vista')
   const activa = datos && evaluacionActual(datos.evaluaciones)
@@ -113,7 +116,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
       window.removeEventListener('focus', actualizarInforme)
       document.removeEventListener('visibilitychange', actualizarInforme)
     }
-  }, [codigo])
+  }, [codigo, reinicios])
 
   useEffect(() => {
     if (vista === 'informe' && informe) informeVisto(claveInforme, informe.version, true)
@@ -133,21 +136,51 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
 
   async function guardar(respuestas: Respuestas, puntaje: Puntaje) {
     if (!datos) throw new Error('Tu perfil todavía se está cargando.')
-    const { error } = await supabase.from('evaluaciones').insert({
-      // La base recalcula puntajes, código, año y curso.
-      estudiante_codigo: codigo, anio_lectivo: ANIO_ACTUAL, curso: datos.curso,
-      respuestas, puntajes: puntaje.dimensiones, codigo_riasec: puntaje.codigo,
-    })
-    if (error && error.code !== '23505') throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
+    if (escribiendo.current) throw new Error('Hay un cambio en curso. Espera e intenta otra vez.')
+    escribiendo.current = true
+    try {
+      const { error } = await supabase.from('evaluaciones').insert({
+        // La base recalcula puntajes, código, año y curso.
+        estudiante_codigo: codigo, anio_lectivo: ANIO_ACTUAL, curso: datos.curso,
+        respuestas, puntajes: puntaje.dimensiones, codigo_riasec: puntaje.codigo,
+      })
+      if (error && error.code !== '23505') throw new Error('No se pudo guardar tu cuestionario. Revisa tu conexión e intenta de nuevo.')
 
-    const guardadas = await consultarEvaluaciones(codigo)
-    const evaluaciones = guardadas.data as Evaluacion[] | null
-    if (guardadas.error || !evaluaciones || !evaluacionActual(evaluaciones)) {
-      throw new Error('Tus respuestas se guardaron. Intenta abrir tus resultados otra vez.')
+      const guardadas = await consultarEvaluaciones(codigo)
+      const evaluaciones = guardadas.data as Evaluacion[] | null
+      if (guardadas.error || !evaluaciones || !evaluacionActual(evaluaciones)) {
+        throw new Error('Tus respuestas se guardaron. Intenta abrir tus resultados otra vez.')
+      }
+      setDatos({ ...datos, evaluaciones })
+      abrir('perfil', true)
+    } finally {
+      escribiendo.current = false
     }
-    setDatos({ ...datos, evaluaciones })
-    abrir('perfil', true)
   }
+
+  async function reiniciar() {
+    if (escribiendo.current) throw new Error('Hay un cambio en curso. Espera e intenta otra vez.')
+    escribiendo.current = true
+    try {
+      const { error } = await supabase.rpc('reiniciar_mi_actividad')
+      if (error) throw new Error('No pudimos reiniciar la actividad. Intenta de nuevo en un momento.')
+
+      guardarProgreso(claveCuestionario, null)
+      setDatos((actuales) => actuales && {
+        ...actuales,
+        evaluaciones: actuales.evaluaciones.filter((e) => e.sintetica || e.anio_lectivo !== ANIO_ACTUAL),
+      })
+      setInforme(undefined)
+      setErrorInforme(false)
+      setReinicios((cantidad) => cantidad + 1)
+      abrir('actividad', true)
+      window.scrollTo({ top: 0 })
+    } finally {
+      escribiendo.current = false
+    }
+  }
+
+  const controlReinicio = <ReinicioActividad guardada={Boolean(activa)} onReiniciar={reiniciar} />
 
   return (
     <div className="portal-estudiante">
@@ -171,7 +204,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
             {vista === 'inicio' && <InicioEstudiante nombre={datos.nombre} curso={datos.curso} completado={Boolean(activa)}
               respondidas={Object.keys(recuperarProgreso(claveCuestionario).respuestas).length}
               onActividad={() => abrir('actividad')} onPerfil={() => abrir('perfil')} />}
-            {vista === 'actividad' && <Cuestionario clave={claveCuestionario} onEnviar={guardar} />}
+            {vista === 'actividad' && <Cuestionario key={reinicios} clave={claveCuestionario} onEnviar={guardar} reinicio={controlReinicio} />}
             {vista === 'perfil' && (
               <div className="space-y-6 sm:space-y-8">
                 <header>
@@ -190,6 +223,7 @@ function PortalEstudiante({ codigo }: { codigo: string }) {
                   </div>
                   <Trayectoria evaluaciones={datos.evaluaciones} grafico />
                 </section>
+                <div className="flex justify-end">{controlReinicio}</div>
               </div>
             )}
             {vista === 'informe' && <InformeEstudiante informe={informe?.contenido ?? null} cargando={informe === undefined && !errorInforme} error={errorInforme} />}
