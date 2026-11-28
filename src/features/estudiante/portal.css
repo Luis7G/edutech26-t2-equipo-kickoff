@@ -1,0 +1,91 @@
+/* Amplía el contenido solo cuando el portal está montado en el marco compartido. */
+main:has(> .portal-estudiante) {
+  max-width: none;
+  padding: 0;
+}
+
+main:has(> .portal-estudiante) + footer {
+  display: none;
+}
+
+.portal-estudiante {
+  --portal-gutter: clamp(1rem, 3vw, 4rem);
+  --portal-nav-inferior: calc(4.1rem + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  min-height: calc(100dvh - 3.5rem);
+  padding: clamp(1.25rem, 3.5vw, 3.75rem) var(--portal-gutter) calc(var(--portal-nav-inferior) + 1.5rem);
+}
+
+.portal-estudiante [tabindex="-1"] {
+  scroll-margin-top: 5rem;
+}
+
+.portal-nav {
+  z-index: 20;
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-linea);
+  background: var(--color-superficie);
+  box-shadow: 0 -6px 24px rgb(15 27 42 / 0.06);
+}
+
+.portal-bienvenida {
+  min-height: clamp(32rem, 44vw, 42rem);
+  align-items: end;
+}
+
+.portal-bienvenida-foto {
+  object-position: 66% center;
+}
+
+.portal-bienvenida-sombra {
+  background: linear-gradient(0deg, rgb(11 31 46 / 0.99) 5%, rgb(11 31 46 / 0.94) 35%, rgb(11 31 46 / 0.24) 77%, rgb(11 31 46 / 0.1));
+}
+
+.portal-bienvenida-texto {
+  padding: clamp(1.5rem, 4.5vw, 5rem);
+}
+
+@media (min-width: 48rem) {
+  .portal-estudiante {
+    grid-template-columns: minmax(9.5rem, 12rem) minmax(0, 1fr);
+    align-items: start;
+    padding-bottom: 3rem;
+  }
+
+  .portal-nav {
+    position: sticky;
+    inset: 5rem auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding: 0.45rem;
+    border: 1px solid var(--color-linea);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-suave);
+  }
+}
+
+@media (min-width: 64rem) {
+  .portal-bienvenida {
+    align-items: center;
+  }
+
+  .portal-bienvenida-foto {
+    inset-inline-start: auto;
+    width: 69%;
+    object-position: center;
+  }
+
+  .portal-bienvenida-sombra {
+    background: linear-gradient(90deg, var(--color-noche) 28%, rgb(11 31 46 / 0.92) 39%, rgb(11 31 46 / 0.25) 69%, rgb(11 31 46 / 0.05));
+  }
+
+  .portal-bienvenida-texto {
+    max-width: 72%;
+  }
+}
