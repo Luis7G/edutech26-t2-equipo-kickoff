@@ -1,0 +1,4 @@
+-- Reinicios seguros (aplicada en Supabase como "reinicios_demo").
+-- reiniciar_mi_actividad(): el estudiante borra SOLO su evaluación real del año actual (cascada a su informe), para repetir la actividad.
+-- regenerar_informe(uuid): SOLO el DECE; deja el informe en "pendiente" y vuelve a llamar a n8n con el secreto.
+-- Ver el SQL completo en el historial de migraciones de Supabase; se replica aquí para el repositorio.
