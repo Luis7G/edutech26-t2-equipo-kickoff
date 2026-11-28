@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.data.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["bun"]
+  },
+  "include": ["data/**/*.ts"]
+}
