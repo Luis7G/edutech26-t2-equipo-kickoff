@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { Boton, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
+import { supabase } from '../../lib/supabase'
+import type { ContenidoInforme } from '../../types/informe'
+import type { EstadoInforme } from './ordenCola'
+import { describirEvidencia, type FuentesEvidencia } from './evidencias'
+
+type Props = {
+  informeId: string
+  estado: EstadoInforme
+  inicial: ContenidoInforme
+  modelo: string | null
+  error: string | null
+  fuentes: FuentesEvidencia
+  onGuardado: () => void
+}
+
+const campo = 'w-full rounded-xl bg-fondo px-3 py-2 text-sm ring-1 ring-linea outline-none focus:ring-2 focus:ring-acento'
+
+export function EditorInforme({ informeId, estado, inicial, modelo, error, fuentes, onGuardado }: Props) {
+  const [c, setC] = useState<ContenidoInforme>(inicial)
+  const [guardando, setGuardando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const aprobado = estado === 'aprobado'
+
+  function Evidencias({ ids }: { ids: string[] }) {
+    return (
+      <ul className="mt-1 flex flex-wrap gap-1">
+        {ids.map((id) => <li key={id} className="rounded-md bg-fondo px-2 py-0.5 text-xs text-tinta-2 ring-1 ring-linea" title={id}>{describirEvidencia(id, fuentes)}</li>)}
+      </ul>
+    )
+  }
+
+  async function aprobar() {
+    setGuardando(true)
+    setAviso(null)
+    const { data: usuario } = await supabase.auth.getUser()
+    const { error } = await supabase.from('informes').update({
+      contenido: c, estado: 'aprobado', tiene_senales: c.senales.length > 0,
+      aprobado_por: usuario.user?.id, aprobado_en: new Date().toISOString(), actualizado_en: new Date().toISOString(),
+    }).eq('id', informeId)
+    setGuardando(false)
+    if (error) { setAviso('No se pudo aprobar. Intenta de nuevo.'); return }
+    onGuardado()
+  }
+
+  return (
+    <Tarjeta className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Titulo>Informe OVP</Titulo>
+        {estado === 'borrador' && <Etiqueta tono="acento">Borrador de IA · {modelo} · requiere tu revisión</Etiqueta>}
+        {estado === 'aprobado' && <Etiqueta tono="exito">Aprobado por el DECE</Etiqueta>}
+      </div>
+
+      {estado === 'redaccion_manual' && (
+        <p className="rounded-xl bg-aviso-suave p-3 text-sm text-aviso" role="status">
+          La IA no generó un borrador válido{error ? ` (${error})` : ''}. Los puntajes y la evidencia siguen disponibles: redacta el informe a mano.
+        </p>
+      )}
+
+      {c.senales.length > 0 && (
+        <section className="space-y-2">
+          <Titulo nivel={3}>Señales para conversar</Titulo>
+          <p className="text-xs text-tinta-3">Patrones en la evidencia. No son diagnósticos.</p>
+          <ul className="space-y-2">
+            {c.senales.map((s, i) => (
+              <li key={i} className={`rounded-xl p-3 ring-1 ${s.prioridad === 'alta' ? 'bg-alerta-suave ring-alerta/20' : 'bg-aviso-suave ring-aviso/20'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-medium">{s.texto}</p>
+                  {!aprobado && <button type="button" className="text-xs text-tinta-2 hover:text-tinta" onClick={() => setC({ ...c, senales: c.senales.filter((_, j) => j !== i) })} aria-label="Descartar señal">Descartar</button>}
+                </div>
+                <Evidencias ids={s.evidencias} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <label className="block space-y-1">
+        <Titulo nivel={3}>Resumen</Titulo>
+        <textarea className={campo} rows={4} value={c.resumen} disabled={aprobado} onChange={(e) => setC({ ...c, resumen: e.target.value })} />
+      </label>
+
+      {c.fortalezas.length > 0 && (
+        <section className="space-y-2">
+          <Titulo nivel={3}>Fortalezas</Titulo>
+          {c.fortalezas.map((f, i) => (
+            <div key={i}>
+              <input className={campo} value={f.texto} disabled={aprobado} onChange={(e) => setC({ ...c, fortalezas: c.fortalezas.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)) })} />
+              <Evidencias ids={f.evidencias} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {c.areas_para_explorar.length > 0 && (
+        <section className="space-y-2">
+          <Titulo nivel={3}>Áreas para explorar</Titulo>
+          {c.areas_para_explorar.map((a, i) => (
+            <div key={i} className="space-y-1">
+              <p className="text-sm font-medium">{a.area}</p>
+              <textarea className={campo} rows={2} value={a.por_que} disabled={aprobado} onChange={(e) => setC({ ...c, areas_para_explorar: c.areas_para_explorar.map((x, j) => (j === i ? { ...x, por_que: e.target.value } : x)) })} />
+              <Evidencias ids={a.evidencias} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {(['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const).some((k) => c.foda[k].length > 0) && (
+        <section className="space-y-2">
+          <Titulo nivel={3}>FODA</Titulo>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(['fortalezas', 'oportunidades', 'debilidades', 'amenazas'] as const).map((k) => (
+              <div key={k} className="rounded-xl bg-fondo p-3 text-sm">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-tinta-3">{k}</p>
+                <ul className="list-disc space-y-0.5 pl-4">{c.foda[k].map((x, i) => <li key={i}>{x}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <label className="block space-y-1">
+        <Titulo nivel={3}>Preguntas para la sesión individual</Titulo>
+        <textarea className={campo} rows={5} value={c.preguntas_sesion.join('\n')} disabled={aprobado} onChange={(e) => setC({ ...c, preguntas_sesion: e.target.value.split('\n') })} />
+        <span className="text-xs text-tinta-3">Una pregunta por línea.</span>
+      </label>
+
+      <label className="block space-y-1">
+        <Titulo nivel={3}>Ajustes para la sesión</Titulo>
+        <textarea className={campo} rows={2} value={c.ajustes_sesion} disabled={aprobado} onChange={(e) => setC({ ...c, ajustes_sesion: e.target.value })} />
+      </label>
+
+      {!aprobado && (
+        <div className="flex flex-col items-end gap-2 border-t border-linea pt-4">
+          {aviso && <p className="text-sm text-alerta" role="alert">{aviso}</p>}
+          <Boton onClick={aprobar} disabled={guardando || c.resumen.trim() === ''}>{guardando ? 'Aprobando…' : 'Aprobar informe'}</Boton>
+          <p className="text-xs text-tinta-3">Al aprobar, el estudiante podrá ver su resumen y sus áreas para explorar.</p>
+        </div>
+      )}
+    </Tarjeta>
+  )
+}
