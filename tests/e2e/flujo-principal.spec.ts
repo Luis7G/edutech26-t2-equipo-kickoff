@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { createClient } from '@supabase/supabase-js'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -55,10 +56,28 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   const dece = await browser.newPage()
   await entrarComo(dece, 'dece')
   await expect(dece.getByRole('heading', { name: /equipo DECE/ })).toBeVisible()
-  await dece.getByRole('link', { name: 'Revisar casos' }).click()
+  await expect(dece.getByRole('link', { name: 'Revisar casos' })).toHaveCount(0)
+  const realista = dece.getByRole('button', { name: 'Realista' })
+  await realista.click()
+  await expect(realista).toHaveAttribute('aria-pressed', 'true')
+  await expect(dece.getByRole('list', { name: 'Distribución por curso' }).getByText(/de \d+ actividades \(\d+ %\)/).first()).toBeVisible()
+  await realista.click()
+  await expect(dece.getByRole('button', { name: 'Ver todas' })).toHaveAttribute('aria-pressed', 'true')
+  await dece.getByRole('link', { name: 'Ver todos' }).click()
   await expect(dece.getByRole('heading', { name: 'Casos para acompañar' })).toBeVisible()
   await dece.getByRole('link', { name: new RegExp(CODIGO) }).click()
   await expect(dece.getByText(/Propuesta generada con IA/)).toBeVisible({ timeout: 90_000 })
+  for (const [tarjeta, detalle] of [
+    ['Asistencia', 'Presentes'],
+    ['Promedio general', 'Matemática'],
+    ['Intereses actuales', 'El modelo de Holland'],
+    ['Observaciones docentes', 'Docente de'],
+  ]) {
+    const indicador = dece.getByRole('button', { name: new RegExp(`^${tarjeta}`) })
+    await indicador.click()
+    await expect(indicador).toHaveAttribute('aria-expanded', 'true')
+    await expect(dece.getByRole('region', { name: new RegExp(`^${tarjeta}`) }).getByText(detalle, { exact: false }).first()).toBeVisible()
+  }
   await dece.getByRole('tab', { name: 'Fortalezas y áreas' }).click()
   await expect(dece.getByRole('heading', { name: 'Áreas para explorar' })).toBeVisible()
 
@@ -73,6 +92,15 @@ test('F2 y F4: el estudiante responde, ve su resultado y n8n prepara el borrador
   await expect(page.getByRole('heading', { name: /Señales|FODA/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Mi perfil' }).click()
   await expect(page.getByRole('button', { name: 'Mi informe', exact: true })).toBeVisible()
+
+  await dece.getByRole('button', { name: 'Generar nueva propuesta' }).click()
+  await expect(dece.getByText(/El estudiante dejará de ver el informe/)).toBeVisible()
+  await dece.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(dece.getByText('Aprobado por el DECE')).toBeVisible()
+  await dece.getByRole('button', { name: 'Generar nueva propuesta' }).click()
+  await dece.getByRole('button', { name: 'Confirmar nueva propuesta' }).click()
+  await expect(dece.getByText('Aprobado por el DECE')).toHaveCount(0)
+  await expect(dece.getByText('Propuesta generada con IA', { exact: true })).toBeVisible({ timeout: 90_000 })
 })
 
 test('F3: un código inexistente muestra un mensaje claro', async ({ page }) => {
@@ -94,4 +122,49 @@ test('F6: el docente registra una observación que llega al perfil del DECE', as
   const { data } = await admin.from('observaciones').select('id').eq('texto', texto).single()
   expect(data?.id).toBeTruthy()
   await admin.from('observaciones').delete().eq('id', data!.id)
+})
+
+
+test('F6: el docente revisa, importa y exporta observaciones CSV', async ({ page }) => {
+  const id = Date.now()
+  const texto = `Observación desde CSV, prueba ${id}`
+  const segundo = `Segunda observación CSV ${id}`
+  const cabecera = 'codigo_estudiante,fecha,observacion\n'
+  const cargar = (contenido: string) => page.getByLabel('Archivo CSV').setInputFiles({
+    name: 'observaciones.csv', mimeType: 'text/csv', buffer: Buffer.from(contenido),
+  })
+
+  try {
+    await entrarComo(page, 'docente')
+    await expect(page.getByRole('heading', { name: /Hola, Paula/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Observaciones' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Subir observaciones (CSV)' }).click()
+
+    const plantilla = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Descargar plantilla CSV' }).click()
+    expect(await readFile((await (await plantilla).path())!, 'utf8')).toBe(`\uFEFF${cabecera.replaceAll('\n', '\r\n')}`)
+
+    await cargar(cabecera + 'EST-999,2099-01-01,no')
+    await expect(page.getByRole('alert')).toContainText('Fila 2')
+    await expect(page.getByRole('alert')).toContainText('El código de estudiante no existe')
+    await expect(page.getByRole('button', { name: 'Guardar observaciones' })).toHaveCount(0)
+
+    await cargar(cabecera + `EST-014,2025-10-01,"${texto}"\nEST-014,2025-10-02,${segundo}`)
+    await expect(page.getByRole('list', { name: 'Vista previa de observaciones' }).getByText(texto)).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar observaciones' }).click()
+    await expect(page.getByText('Se guardaron 2 observaciones.')).toBeVisible()
+
+    const exportacion = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Exportar mis observaciones (CSV)' }).click()
+    const csv = await readFile((await (await exportacion).path())!, 'utf8')
+    expect(csv).toContain(`"EST-014","2025-10-01","${texto}"`)
+    expect(csv).toContain(`"EST-014","2025-10-02","${segundo}"`)
+
+    const { data, error } = await admin.from('observaciones').select('docente_codigo').in('texto', [texto, segundo])
+    expect(error).toBeNull()
+    expect(data).toEqual([{ docente_codigo: 'DOC-02' }, { docente_codigo: 'DOC-02' }])
+  } finally {
+    const { error } = await admin.from('observaciones').delete().in('texto', [texto, segundo])
+    expect(error).toBeNull()
+  }
 })

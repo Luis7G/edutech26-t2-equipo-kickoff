@@ -2,9 +2,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AreaTexto, Boton, Campo, Cargando, Etiqueta, Tarjeta, Titulo } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
+import { COLUMNAS_OBSERVACION, GestionObservacionesCsv, type ObservacionDocente } from './GestionObservacionesCsv'
+import { fechaEscolar } from './observacionesCsv'
 
 type Estudiante = { codigo: string; nombre_ficticio: string; curso: string; paralelo: string }
-type Observacion = { id: number; estudiante_codigo: string; fecha: string; texto: string; creada_en: string }
 
 // Frases de apoyo: el docente las completa; describen conductas observables, no diagnósticos.
 const SUGERENCIAS = [
@@ -16,12 +17,11 @@ const SUGERENCIAS = [
 ]
 
 const CURSOS = ['8vo EGB', '9no EGB', '10mo EGB', '1ro BGU', '2do BGU', '3ro BGU']
-const hoy = () => new Date().toISOString().slice(0, 10)
 
 export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
   const [docente, setDocente] = useState<{ nombre_ficticio: string; materia_principal: string } | null>(null)
   const [estudiantes, setEstudiantes] = useState<Estudiante[] | null>(null)
-  const [observaciones, setObservaciones] = useState<Observacion[]>([])
+  const [observaciones, setObservaciones] = useState<ObservacionDocente[]>([])
   const [curso, setCurso] = useState('10mo EGB')
   const [busqueda, setBusqueda] = useState('')
   const [seleccion, setSeleccion] = useState<Estudiante | null>(null)
@@ -35,7 +35,7 @@ export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
     Promise.all([
       supabase.from('docentes').select('nombre_ficticio, materia_principal').eq('codigo', docenteCodigo).single(),
       supabase.from('estudiantes').select('codigo, nombre_ficticio, curso, paralelo').order('nombre_ficticio'),
-      supabase.from('observaciones').select('id, estudiante_codigo, fecha, texto, creada_en').eq('docente_codigo', docenteCodigo).order('creada_en', { ascending: false }).limit(12),
+      supabase.from('observaciones').select(COLUMNAS_OBSERVACION).eq('docente_codigo', docenteCodigo).order('creada_en', { ascending: false }).limit(12),
     ]).then(([d, e, o]) => {
       if (!vigente) return
       setDocente(d.data)
@@ -58,11 +58,11 @@ export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
     setEnviando(true)
     setEstado(null)
     const { data, error } = await supabase.from('observaciones')
-      .insert({ estudiante_codigo: seleccion.codigo, docente_codigo: docenteCodigo, fecha: hoy(), texto: texto.trim() })
-      .select('id, estudiante_codigo, fecha, texto, creada_en').single()
+      .insert({ estudiante_codigo: seleccion.codigo, docente_codigo: docenteCodigo, fecha: fechaEscolar(), texto: texto.trim() })
+      .select(COLUMNAS_OBSERVACION).single()
     setEnviando(false)
     if (error) { setEstado({ tipo: 'error', texto: 'No se pudo registrar. La observación debe tener entre 5 y 600 caracteres.' }); return }
-    setObservaciones((o) => [data, ...o])
+    setObservaciones((o) => [data, ...o].slice(0, 12))
     setEstado({ tipo: 'ok', texto: `Observación registrada para ${seleccion.nombre_ficticio}. El DECE la verá en su perfil.` })
     setTexto('')
   }
@@ -72,10 +72,12 @@ export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <p className="text-sm font-semibold text-marca">{docente?.materia_principal} · {docenteCodigo}</p>
-        <Titulo nivel={1}>Hola, {docente?.nombre_ficticio.split(' ')[0] ?? 'docente'}</Titulo>
-        <p className="max-w-3xl text-tinta-2">Tus observaciones del aula ayudan al DECE a conocer a cada estudiante más allá de las notas. Registra lo que ves: logros, intereses o cambios de ánimo. No hace falta diagnosticar.</p>
+        <p className="text-base font-semibold text-marca lg:text-lg">{docente?.materia_principal} · {docenteCodigo}</p>
+        <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">Hola, {docente?.nombre_ficticio.split(' ')[0] ?? 'docente'}</h1>
+        <p className="max-w-6xl text-tinta-2">Comparte logros, intereses y otras conductas que observas en el aula con el Departamento de Consejería Estudiantil (DECE).</p>
       </header>
+
+      <GestionObservacionesCsv docenteCodigo={docenteCodigo} nombrePor={nombrePor} alImportar={setObservaciones} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
         <Tarjeta className="space-y-4">
@@ -135,7 +137,6 @@ export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
               </motion.form>
             ) : (
               <motion.div key="vacio" initial={reducir ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="grid place-items-center rounded-2xl border-2 border-dashed border-linea p-10 text-center">
-                <p className="text-4xl" aria-hidden>📝</p>
                 <p className="mt-2 font-semibold">Elige un estudiante de la lista</p>
                 <p className="text-sm text-tinta-2">Tu observación llegará al perfil que revisa el DECE.</p>
               </motion.div>
@@ -152,8 +153,8 @@ export function PanelDocente({ docenteCodigo }: { docenteCodigo: string }) {
             <AnimatePresence initial={false}>
               {observaciones.map((o) => (
                 <motion.li key={o.id} layout={!reducir} initial={reducir ? false : { opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="rounded-xl bg-hundido/70 p-3.5">
-                  <p className="text-xs font-semibold text-tinta-3">{nombrePor.get(o.estudiante_codigo) ?? o.estudiante_codigo} · {o.fecha}</p>
-                  <p className="mt-1 text-sm">{o.texto}</p>
+                  <p className="text-sm font-semibold text-tinta-2">{nombrePor.get(o.estudiante_codigo) ?? o.estudiante_codigo} · {o.fecha}</p>
+                  <p className="mt-1 text-sm break-words">{o.texto}</p>
                 </motion.li>
               ))}
             </AnimatePresence>
